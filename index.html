@@ -187,6 +187,11 @@ body.full .cloud{opacity:.25}
 <input id="file" type="file" accept=".json,application/json" hidden>
 <button id="wipe">Borrar todo el progreso</button>
 <div class="row c" aria-label="Radio"><button data-radio="https://ais-sa8.cdnstream1.com/3629_64.aac">🎷 Jazz</button><button data-radio="https://npr-ice.streamguys1.com/live.mp3">📰 News (EN)</button></div>
+<details id="sync"><summary>📱 Conectar dispositivos</summary><div style="display:grid;gap:6px;margin-top:8px">
+<button id="syNew">Crear código</button>
+<input id="syCode" placeholder="Escribe el código" maxlength="9" autocapitalize="characters" autocomplete="off">
+<button id="syJoin">Conectar</button><button id="syOff">Desconectar</button>
+<p id="syMsg" role="status" style="margin:0">Sin conectar.</p></div></details>
 <details id="names"><summary>✏ Editar nombres</summary><div id="nameList" style="display:grid;gap:6px;margin-top:8px"></div></details>
 <button id="close" class="on">Cerrar</button>
 </dialog>
@@ -587,6 +592,49 @@ $('xCfg').onclick=$('tCfg').onclick;
 render();
 applyView();
 document.fonts?.ready.then(pixel);
+
+/* Sincronización del temporizador entre dispositivos (MQTT) */
+const SY='islas-sync',ME=Math.random().toString(36).slice(2);
+let cli=null,code='',lastT=0,lastSig='';
+const sig=()=>JSON.stringify([S.mode,S.end,S.left,S.total,S.mins,S.round]);
+const syMsg=t=>$('syMsg').textContent=t;
+const topic=()=>'pomisland/v1/'+code;
+const pretty=()=>code.slice(0,4)+'-'+code.slice(4);
+function push(force){
+ if(!cli||(!force&&sig()===lastSig))return;
+ lastSig=sig();lastT=Date.now();
+ cli.publish(topic(),JSON.stringify({id:ME,t:lastT,mode:S.mode,end:S.end,left:S.left,total:S.total,mins:S.mins,round:S.round}),{qos:1,retain:true});
+}
+function pull(raw){
+ let d;try{d=JSON.parse(raw)}catch(e){return}
+ if(!d||d.id===ME||!MODES[d.mode]||!(d.t>lastT)||!(d.total>0))return;
+ lastT=d.t;
+ if(d.end&&d.end<=Date.now())return; // sesión ya vencida
+ if(S.end&&left()<=0)finish();
+ Object.assign(S,{mode:d.mode,end:+d.end||0,left:+d.left||0,total:+d.total,round:+d.round||0});
+ for(const k in MODES)S.mins[k]=Math.min(180,Math.max(1,+d.mins?.[k]||S.mins[k]));
+ armed=0;lastSig=sig();save();render();
+}
+const loadMqtt=()=>window.mqtt?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.append(s)});
+function stop(){if(cli)cli.end(true);cli=null}
+async function connect(c,first){
+ stop();code=c;lastT=0;lastSig=sig();
+ try{localStorage.setItem(SY,c)}catch(e){}
+ syMsg('Conectando…');
+ try{await loadMqtt()}catch(e){return syMsg('Sin internet. Vuelve a tocar Conectar.')}
+ if(code!==c)return;
+ stop();
+ const m=cli=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000});
+ m.on('connect',()=>{m.subscribe(topic(),{qos:1});if(first){first=false;push(true)}syMsg('✅ Conectado. Código: '+pretty())});
+ m.on('message',(_,p)=>pull(p.toString()));
+ m.on('offline',()=>syMsg('Sin conexión, reintentando… Código: '+pretty()));
+}
+$('syNew').onclick=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';connect([...crypto.getRandomValues(new Uint8Array(8))].map(n=>A[n%32]).join(''),true)};
+$('syJoin').onclick=()=>{const c=$('syCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');c.length===8?connect(c):syMsg('El código tiene 8 caracteres.')};
+$('syOff').onclick=()=>{stop();code='';try{localStorage.removeItem(SY)}catch(e){}syMsg('Sin conectar.')};
+['go','reset','modes'].forEach(i=>$(i).addEventListener('click',()=>push()));
+$('mins').addEventListener('change',()=>push());
+try{const c=localStorage.getItem(SY);if(c)connect(c)}catch(e){}
 </script>
 </body>
 </html>
