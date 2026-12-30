@@ -124,12 +124,36 @@ body.full #xCfg{display:block;position:fixed;z-index:6;top:calc(8px + env(safe-a
 #goals:not([open]){display:none}
 #goals p{margin:0 0 8px}#goals form{display:grid}
 body.full .cloud{opacity:.25}
+#tFs{display:grid;place-items:center;align-self:stretch;padding:4px 9px}
+#tIsle{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M2%2012s4-7%2010-7%2010%207%2010%207-4%207-10%207S2%2012%202%2012zM12%209a3%203%200%201%200%200%206%203%203%200%200%200%200-6z%27/%3E%3C/svg%3E")}
+#tMini{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M12%207v5l3%202M12%203a9%209%200%201%200%200%2018%209%209%200%200%200%200-18z%27/%3E%3C/svg%3E")}
+#tFloat{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M3%204h18v16H3zM12%2012h6v5h-6z%27/%3E%3C/svg%3E")}
+#tFloatIsle{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M3%204h18v16H3zM6%2012h12l-6%205z%27/%3E%3C/svg%3E")}
+#tFull{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M3%209V3h6M15%203h6v6M21%2015v6h-6M9%2021H3v-6%27/%3E%3C/svg%3E")}
+#tClock{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M4%206h16v12H4zM8%2010v4M12%2010v4M16%2010v4%27/%3E%3C/svg%3E")}
+#tShop{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M4%209h16l-1%2012H5zM8%209V7a4%204%200%200%201%208%200v2%27/%3E%3C/svg%3E")}
+#theme{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M20%2014A8%208%200%200%201%2010%204a8%208%200%201%200%2010%2010z%27/%3E%3C/svg%3E")}
+#tHelp{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M9%209a3%203%200%201%201%204%203q-1%20.5-1%202M12%2018v1%27/%3E%3C/svg%3E")}
+#tGoals{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M7%204h10v5a5%205%200%200%201-10%200zM7%206H4q0%205%204%205M17%206h3q0%205-4%205M12%2014v5M8%2020h8%27/%3E%3C/svg%3E")}
+#delIsle{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M4%207h16M9%207V4h6v3M6%207l1%2014h10l1-14%27/%3E%3C/svg%3E")}
+#exp{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M12%203v12M7%2010l5%205%205-5M4%2021h16%27/%3E%3C/svg%3E")}
+#imp{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M12%2015V3M7%208l5-5%205%205M4%2021h16%27/%3E%3C/svg%3E")}
+#wipe{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M12%203l10%2018H2zM12%2010v5M12%2018v1%27/%3E%3C/svg%3E")}
+#sync{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M7%202h10v20H7zM11%2018h2%27/%3E%3C/svg%3E")}
+#names{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M4%2020l1-5L16%204l4%204L9%2019zM13%207l4%204%27/%3E%3C/svg%3E")}
+#isle .lbl text{font-size:19px}
+#cfg h3{margin:6px 0 -4px;font-size:14px;color:var(--soft);border-bottom:2px solid var(--line)}
+#cfg .ic{display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer}
+#cfg .ic::before{content:'';flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#cfg details .ic::before{--i:inherit}
+#cfg summary.ic::after{content:'▾';margin-left:auto}
+#cfg details[open]>summary.ic::after{content:'▴'}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="pin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6fbf8f"/><stop offset="1" stop-color="#1f5448"/></linearGradient><linearGradient id="rosa" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd9e6"/><stop offset="1" stop-color="#d9698f"/></linearGradient><linearGradient id="oto" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffcf6b"/><stop offset="1" stop-color="#c2542f"/></linearGradient><linearGradient id="teja" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e07a63"/><stop offset="1" stop-color="#853a3f"/></linearGradient><linearGradient id="muro" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fbe9c6"/><stop offset="1" stop-color="#c59e72"/></linearGradient><linearGradient id="roca" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a98168"/><stop offset="1" stop-color="#4a3440"/></linearGradient><linearGradient id="agua" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a8ecf5"/><stop offset="1" stop-color="#3f93c4"/></linearGradient><linearGradient id="pasto" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b5dd8c"/><stop offset="1" stop-color="#76b267"/></linearGradient><linearGradient id="vid" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e8fffb"/><stop offset="1" stop-color="#79bdb8"/></linearGradient></defs></svg>
 <main>
-<header><h1>Pom-Island</h1><span id="stats"></span><button id="tCfg">⚙ Configuración</button></header>
+<header><h1>Pom-Island</h1><span id="stats"></span><button id="tFs" aria-label="Pantalla completa" title="Pantalla completa"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 6V1h5M10 1h5v5M15 10v5h-5M6 15H1v-5"/></svg></button><button id="tCfg">⚙ Configuración</button></header>
 <section class="card">
 <div class="row c" id="modes"></div>
 <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="9"/><circle id="arc" cx="60" cy="60" r="54" fill="none" stroke="var(--acc)" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="100"/></svg><div id="time" role="timer"></div></div>
@@ -170,29 +194,35 @@ body.full .cloud{opacity:.25}
 </dialog>
 <dialog id="cfg" aria-label="Configuración">
 <h2>Configuración</h2>
-<button id="tIsle"></button>
-<button id="tMini"></button>
-<button id="tFloat">Temporizador flotante</button>
-<button id="tFull">Pantalla completa</button>
-<button id="tClock"></button>
-<button id="tShop"></button>
-<button id="tHelp">¿Cómo se juega?</button>
-<button id="tGoals">🏆 Objetivos</button>
-<button id="tFloatIsle">Flotante: reloj e isla</button>
+<h3>Vista</h3>
+<button class="ic" id="tIsle"></button>
+<button class="ic" id="tMini"></button>
+<button class="ic" id="tFull">Pantalla completa</button>
+<button class="ic" id="tClock"></button>
+<button class="ic" id="tShop"></button>
+<button class="ic" id="theme"></button>
+<h3>Ventana flotante</h3>
+<button class="ic" id="tFloat">Temporizador flotante</button>
+<button class="ic" id="tFloatIsle">Flotante: reloj e isla</button>
+<h3>Islas</h3>
+<details id="names"><summary class="ic">Editar nombres</summary><div id="nameList" style="display:grid;gap:6px;margin-top:8px"></div></details>
 <select id="delSel" aria-label="Isla a eliminar"></select>
-<button id="delIsle">Eliminar isla</button>
-<button id="theme"></button>
-<button id="exp">Guardar respaldo (JSON)</button>
-<button id="imp">Cargar respaldo (JSON)</button>
-<input id="file" type="file" accept=".json,application/json" hidden>
-<button id="wipe">Borrar todo el progreso</button>
+<button class="ic" id="delIsle">Eliminar isla</button>
+<h3>Ayuda y logros</h3>
+<button class="ic" id="tHelp">¿Cómo se juega?</button>
+<button class="ic" id="tGoals">Objetivos</button>
+<h3>Radio</h3>
 <div class="row c" aria-label="Radio"><button data-radio="https://ais-sa8.cdnstream1.com/3629_64.aac">🎷 Jazz</button><button data-radio="https://npr-ice.streamguys1.com/live.mp3">📰 News (EN)</button></div>
-<details id="sync"><summary>📱 Conectar dispositivos</summary><div style="display:grid;gap:6px;margin-top:8px">
+<h3>Tus datos</h3>
+<details id="sync"><summary class="ic">Conectar dispositivos</summary><div style="display:grid;gap:6px;margin-top:8px">
 <button id="syNew">Crear código</button>
 <input id="syCode" placeholder="Escribe el código" maxlength="9" autocapitalize="characters" autocomplete="off">
 <button id="syJoin">Conectar</button><button id="syOff">Desconectar</button>
 <p id="syMsg" role="status" style="margin:0">Sin conectar.</p></div></details>
-<details id="names"><summary>✏ Editar nombres</summary><div id="nameList" style="display:grid;gap:6px;margin-top:8px"></div></details>
+<button class="ic" id="exp">Guardar respaldo (JSON)</button>
+<button class="ic" id="imp">Cargar respaldo (JSON)</button>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<button class="ic" id="wipe">Borrar todo el progreso</button>
 <button id="close" class="on">Cerrar</button>
 </dialog>
 <script>
@@ -304,6 +334,7 @@ function isle(){
  }
  cells.sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
  for(const[i,j,a]of cells)h+=`<g transform="translate(${(i-j)*32},${(i+j)*16+17}) scale(1.15)">${a}</g>`;
+ h+=`<g class="lbl"><text y="${H+82}" text-anchor="middle">${esc(S.projects[S.active].name)}</text></g>`;
  const vw=Math.max(W+10,...spots.map(q=>Math.abs(q.x)+80)),top=Math.min(-75,...spots.map(q=>q.y-45)),bottom=Math.max(H+125,...spots.map(q=>q.y+80));
  const e=$('isle');
  e.style.setProperty('--d',`-${performance.now()/1000%6}s`);
@@ -318,7 +349,7 @@ let pxN=0;
 function pixel(){
  const e=$('isle'),w=e.clientWidth,h=e.clientHeight;if(!w||!h)return;
  let c=$('px');if(!c){c=document.createElement('canvas');c.id='px';e.before(c)}
- e.querySelectorAll('[data-p] text').forEach(t=>{
+ e.querySelectorAll('[data-p] text,.lbl text').forEach(t=>{
   const b=t.getBBox();if(!b.width)return;
   let q=t.previousElementSibling;
   if(!q||!q.classList.contains('tag')){q=document.createElementNS('http://www.w3.org/2000/svg','rect');q.setAttribute('class','tag');t.before(q)}
@@ -438,7 +469,7 @@ function setFull(on){
  isle();
 }
 let ro;new ResizeObserver(()=>{clearTimeout(ro);ro=setTimeout(pixel,150)}).observe($('isle'));
-$('tFull').onclick=()=>setFull(true);
+$('tFull').onclick=$('tFs').onclick=()=>setFull(true);
 $('xFull').onclick=()=>setFull(false);
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('full'))setFull(false)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('full'))setFull(false)});
