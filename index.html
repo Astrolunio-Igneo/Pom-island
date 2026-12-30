@@ -119,7 +119,7 @@ body.full #time{font-size:min(5.2vw,13vh)}
 <div class="stage">
 <i class="cloud" style="top:6%;--o:.8"></i><i class="cloud" style="top:44%;--o:.45;animation-delay:-25s"></i><i class="cloud" style="top:80%;--o:.6;animation-delay:-44s"></i>
 <svg id="isle" aria-label="Islas flotantes de tus proyectos"></svg>
-<div class="row c" style="position:relative"><select id="proj" aria-label="Isla activa"></select><input id="newName" placeholder="Nueva materia" maxlength="30" size="14"><button id="add">Crear isla</button></div>
+<div class="row c" style="position:relative"><select id="proj" aria-label="Isla activa"></select><input id="newName" placeholder="Nueva materia" maxlength="30" size="14"><button id="add">Crear isla</button><button id="dig">⛏ Pala</button></div>
 </div>
 <section class="card">
 <h2>Tienda de la aldea</h2><div id="shop"></div>
@@ -139,6 +139,8 @@ body.full #time{font-size:min(5.2vw,13vh)}
 <button id="imp">Cargar respaldo (JSON)</button>
 <input id="file" type="file" accept=".json,application/json" hidden>
 <button id="wipe">Borrar todo el progreso</button>
+<div class="row c" aria-label="Radio"><button data-radio="https://ais-sa8.cdnstream1.com/3629_64.aac">🎷 Jazz</button><button data-radio="https://npr-ice.streamguys1.com/live.mp3">📰 News (EN)</button></div>
+<details id="names"><summary>✏ Editar nombres</summary><div id="nameList" style="display:grid;gap:6px;margin-top:8px"></div></details>
 <button id="close" class="on">Cerrar</button>
 </dialog>
 <script>
@@ -165,14 +167,19 @@ biblioteca:{n:'Biblioteca',c:180,s:shade(24)+block(20,24,'#d9b98c','#a9855c')+P(
 base:{n:'Base militar',c:260,s:shade(25)+block(21,14,'#8a9a5b','#66743f')+'<g transform="translate(-4,-18)">'+block(8,13,'#9bab6a','#707f47')+'</g>'+P('-7,-33 -3,-31 -3,-35 -7,-37','#2f3a22')+'<path d="M11,-18V-52" stroke="#444" stroke-width="2"/>'+P('12,-52 25,-48 12,-43','#d24b3e')+C(-12,-4,3,'#3d4a2a')+C(10,-4,3,'#3d4a2a')},
 castillo:{n:'Castillo',c:350,s:shade(26)+block(16,20,'#b9bcc4','#888c99')+[-18,18].map(x=>`<g transform="translate(${x},-3)">`+block(7,32,'#cfd2d8','#9a9eaa')+P('-9,-36 0,-31 9,-36 0,-54','#4d5d8c')+'</g>').join('')+P('-4,-2 4,2 4,-9 0,-14 -4,-12','#5a3b2b')},
 catedral:{n:'Catedral',c:500,s:shade(26)+block(19,24,'#e6dccb','#b5a995')+P('-22,-34 0,-23 22,-34 0,-45','#6a4c7d')+'<g transform="translate(0,-28)">'+block(6,14,'#efe7d8','#beb29e')+P('-8,-17 0,-13 8,-17 0,-34','#6a4c7d')+'</g><path d="M0,-61V-64M-3,-62H3" stroke="#ffd766" stroke-width="2"/>'+C(10,-19,4,'#ff9fb2')+C(10,-19,2,'#6fc3e0')+win(-13,-8)},
+escuela:{n:'Escuela',c:140,s:shade(24)+block(20,18,'#e8b45c','#bd8a3c')+P('-23,-28 0,-17 23,-28 0,-40','#a94f3f')+win(-15,-11)+win(-8,-7.5)+win(8,-9)+'<path d="M0,-38V-56" stroke="#555" stroke-width="2"/>'+P('1,-56 12,-53 1,-49','#4d8fd6')},
+bomberos:{n:'Bomberos',c:200,s:shade(23)+block(19,19,'#d2493c','#a3342b')+P('-22,-29 0,-18 22,-29 0,-40','#5a5f6b')+P('-15,-3 -5,2 -5,-11 -15,-16','#eee')+win(7,-9)},
+hospital:{n:'Hospital',c:300,s:shade(25)+block(20,28,'#f7f7f4','#c9ccd1')+P('-20,-38 0,-28 20,-38 0,-48','#e3e6ea')+'<path d="M0,-44V-32M-6,-38H6" stroke="#d93d3d" stroke-width="4"/>'+win(-15,-12)+win(-8,-8.5)+win(5,-8)+win(12,-12)},
 seco:{n:'Árbol marchito',s:shade(10)+'<path d="M0,0V-28M0,-14L-10,-24M0,-20L11,-31M0,-28L-5,-37" fill="none" stroke="#8d7a68" stroke-width="3" stroke-linecap="round"/>'}
 };
 const MODES={focus:'Enfoque',short:'Descanso corto',long:'Descanso largo'};
+// La pala deja huecos (null); lo siguiente que plantes ocupa el primero
+const plant=k=>{const a=S.projects[S.active].items,i=a.indexOf(null);i<0?a.push(k):a[i]=k};
 const fresh=()=>({coins:0,xp:0,dark:matchMedia('(prefers-color-scheme: dark)').matches,mins:{focus:25,short:5,long:15},projects:['Estudio','Programación','Lectura'].map(n=>({name:n,items:[]})),active:0,seeds:['pino'],seed:'pino',history:[],mode:'focus',end:0,left:1500,total:1500,round:0});
 function clean(d){
  if(!d||!Array.isArray(d.projects)||!d.projects.length)throw 0;
  const s={...fresh(),...d},num=(v,x)=>Number.isFinite(+v)&&+v>=0?+v:x;
- s.projects=d.projects.map(p=>({name:String(p.name).slice(0,30),items:(p.items||[]).filter(i=>ITEMS[i])}));
+ s.projects=d.projects.map(p=>({name:String(p.name).slice(0,30),items:(p.items||[]).filter(i=>i===null||ITEMS[i])}));
  s.coins=num(s.coins,0);s.xp=num(s.xp,0);s.active=s.projects[s.active]?+s.active:0;
  for(const k in MODES)s.mins={...s.mins,[k]:Math.min(180,num(s.mins[k],25)||1)};
  s.mode=MODES[s.mode]?s.mode:'focus';
@@ -214,7 +221,7 @@ function isle(){
   x=tall?(k%3-(cols-1)/2)*150:side*(W+55),y=tall?H+135+row*105:-30+Math.floor(k/2)*110+(side>0?25:0),a=side*W,
   q=tall?`M0,${H} Q${x/2},${y} ${x},${y}`:`M${a},${H/2} Q${(a+x)/2},${(H/2+y)/2+45} ${x-side*40},${y+20}`;
   h+=`<path d="${q}" fill="none" stroke="#8a6248" stroke-width="7" stroke-dasharray="3 3"/><path d="${q}" transform="translate(0,-8)" fill="none" stroke="#62432f"/>`;
-  h+=`<g data-p="${i}" tabindex="0" role="button" aria-label="Ir a ${esc(p.name)}"><g transform="translate(${x},${y})">${rock(42,42,22)}${P('0,0 42,21 0,42 -42,21',G('pasto'))}<g transform="translate(0,25) scale(.7)">${ITEMS[p.items.at(-1)||'pino'].s}</g><text y="-22" text-anchor="middle">${esc(p.name)}</text></g></g>`;
+  h+=`<g data-p="${i}" tabindex="0" role="button" aria-label="Ir a ${esc(p.name)}"><g transform="translate(${x},${y})">${rock(42,42,22)}${P('0,0 42,21 0,42 -42,21',G('pasto'))}<g transform="translate(0,25) scale(.7)">${ITEMS[p.items.filter(Boolean).at(-1)||'pino'].s}</g><text y="-22" text-anchor="middle">${esc(p.name)}</text></g></g>`;
  });
  h+=rock(W,H,48);
  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
@@ -226,10 +233,10 @@ function isle(){
  const fx=(m-N)*32,fy=(m+N)*16;
  h+=P(`${fx},${fy} ${fx+32},${fy+16} ${fx+32},${fy+86} ${fx},${fy+70}`,G('agua'))+[8,17,25].map(d=>`<path class="fall" d="M${fx+d},${fy+d/2}v70" stroke="#fff" stroke-width="2"/>`).join('')+C(fx+8,fy+74,8,'#ffffffaa')+C(fx+24,fy+84,10,'#ffffff88');
  const at=(k,art)=>{let[i,j]=cell(k);if(i>=m)i++;if(j>=m)j++;cells.push([i,j,art])};
- items.forEach((t,k)=>at(k,ITEMS[t].s));
+ items.forEach((t,k)=>{if(t)at(k,`<g data-i="${k}">${ITEMS[t].s}</g>`)});
  if(grow){
   const p=1-left()/S.total;
-  at(items.length,p<.25?shade(10)+'<path d="M0,0q0,-9 7,-10q-1,8 -7,10q0,-7 -7,-8q1,7 7,8" fill="#4f9a4d"/>':`<g transform="scale(${(.35+.65*(p-.25)/.75).toFixed(2)})">${ITEMS[S.seed].s}</g>`);
+  at(items.includes(null)?items.indexOf(null):items.length,p<.25?shade(10)+'<path d="M0,0q0,-9 7,-10q-1,8 -7,10q0,-7 -7,-8q1,7 7,8" fill="#4f9a4d"/>':`<g transform="scale(${(.35+.65*(p-.25)/.75).toFixed(2)})">${ITEMS[S.seed].s}</g>`);
  }
  cells.sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
  for(const[i,j,a]of cells)h+=`<g transform="translate(${(i-j)*32},${(i+j)*16+17}) scale(1.15)">${a}</g>`;
@@ -330,17 +337,45 @@ function tickUI(){
  const s=left(),t=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
  if($('time').textContent!==t)$('time').textContent=t;$('arc').style.strokeDashoffset=100-100*s/S.total;if(document.pictureInPictureElement||(pipWin&&!pipWin.closed))drawFloat();document.title=S.end?t+' · Pom-Island':'Pom-Island';
 }
+const BASE=Object.fromEntries(Object.entries(ITEMS).map(([k,v])=>[k,v.n]));
+function applyNames(){
+ for(const k in ITEMS)ITEMS[k].n=S.names?.[k]||BASE[k];
+ document.querySelector('h1').textContent=S.title||'Pom-Island';
+}
+function fillNames(){
+ const field=(label,value,set)=>{
+  const l=document.createElement('label'),i=document.createElement('input');
+  i.value=value;i.maxLength=30;i.style.cssText='width:100%;box-sizing:border-box';
+  i.onchange=()=>{set(i.value.trim());save();render();fillNames()};
+  l.append(label,i);return l;
+ };
+ $('nameList').replaceChildren(
+  field('Título del juego',S.title||'Pom-Island',v=>S.title=v),
+  ...S.projects.map((p,n)=>field('Isla '+(n+1),p.name,v=>{if(v)p.name=v})),
+  ...Object.keys(ITEMS).map(k=>field(BASE[k],ITEMS[k].n,v=>S.names={...S.names,[k]:v}))
+ );
+}
+$('names').ontoggle=()=>{if($('names').open)fillNames()};
+// Radio: sin conexión hasta que se toca; al parar se corta la descarga
+let radio,playing;
+const stopRadio=()=>{if(radio){radio.pause();radio.removeAttribute('src');radio.load()}playing?.classList.remove('on');playing=null};
+document.querySelectorAll('[data-radio]').forEach(b=>b.onclick=()=>{
+ const again=playing===b;stopRadio();if(again)return;
+ radio=radio||new Audio();radio.src=b.dataset.radio;playing=b;b.classList.add('on');
+ radio.play().catch(()=>{if(playing===b){stopRadio();say('No se pudo conectar con la radio.')}});
+});
 function render(){
+ applyNames();
  document.documentElement.dataset.theme=S.dark?'dark':'light';
  $('stats').textContent=`🪙 ${S.coins}   Nivel ${1+Math.floor(S.xp/100)} (${S.xp%100}/100 XP)`;
- $('proj').replaceChildren(...S.projects.map((p,i)=>new Option(`${p.name} (${p.items.length})`,i,0,i===S.active)));
+ $('proj').replaceChildren(...S.projects.map((p,i)=>new Option(`${p.name} (${p.items.filter(Boolean).length})`,i,0,i===S.active)));
  $('seed').replaceChildren(...S.seeds.map(k=>new Option(ITEMS[k].n,k,0,k===S.seed)));
  $('proj').disabled=$('seed').disabled=$('add').disabled=$('mins').disabled=!!started();
  $('modes').innerHTML=Object.entries(MODES).map(([k,v])=>`<button data-m="${k}" class="${k===S.mode?'on':''}">${v}</button>`).join('');
  $('go').textContent=S.end?'Pausar':started()?'Continuar':'Iniciar';
  $('reset').textContent=armed?'Confirmar: se marchitará':'Reiniciar';
  $('mins').value=S.mins[S.mode];
- $('shop').innerHTML=Object.entries(ITEMS).filter(([k,v])=>v.c).map(([k,v])=>`<button data-b="${k}" ${S.coins<v.c?'disabled':''}><svg viewBox="-28 -64 56 76">${v.s}</svg>${v.n}<br>🪙 ${v.c}</button>`).join('');
+ $('shop').innerHTML=Object.entries(ITEMS).filter(([k,v])=>v.c).map(([k,v])=>`<button data-b="${k}" ${S.coins<v.c?'disabled':''}><svg viewBox="-28 -64 56 76">${v.s}</svg>${esc(v.n)}<br>🪙 ${v.c}</button>`).join('');
  $('hist').replaceChildren(...(S.history.length?S.history.slice(0,6).map(h=>`${h.date}: ${h.project}, ${h.min} min ${h.ok?'completados':'(marchito)'}`):['Completa tu primer enfoque para verlo aquí.']).map(t=>Object.assign(document.createElement('li'),{textContent:t})));
  $('theme').textContent='Modo oscuro: '+(S.dark?'sí':'no');
  tickUI();isle();
@@ -349,7 +384,7 @@ const log=(ok,min)=>S.history.unshift({date:new Date().toLocaleDateString('es'),
 function finish(){
  const min=Math.round(S.total/60);
  if(S.mode==='focus'){
-  S.projects[S.active].items.push(S.seed);S.coins+=min;S.xp+=min;log(true,min);
+  plant(S.seed);S.coins+=min;S.xp+=min;log(true,min);
   setMode(++S.round%4?'short':'long');say(`¡Árbol completo! Ganaste ${min} monedas y ${min} XP.`);
  }else{setMode('focus');say('Descanso terminado. ¿Plantamos otro?')}
  chime();save();render();
@@ -363,7 +398,7 @@ $('go').onclick=()=>{
 $('reset').onclick=()=>{
  if(S.mode==='focus'&&started()){
   if(!armed){armed=1;return render()}
-  S.projects[S.active].items.push('seco');log(false,Math.round((S.total-left())/60));say('El árbol se marchitó.');
+  plant('seco');log(false,Math.round((S.total-left())/60));say('El árbol se marchitó.');
  }
  setMode(S.mode);save();render();
 };
@@ -378,7 +413,16 @@ const visit=e=>{
  if(started())return say('Termina o reinicia la sesión antes de cambiar de isla.');
  S.active=+g.dataset.p;save();render();
 };
-$('isle').onclick=$('isle').onkeydown=visit;
+let digging=false,target=null;
+const digLabel=t=>$('dig').textContent=t;
+$('dig').onclick=()=>{digging=!digging;target=null;$('dig').classList.toggle('on',digging);digLabel(digging?'Tocá qué quitar':'⛏ Pala')};
+$('isle').onclick=$('isle').onkeydown=e=>{
+ const g=digging&&e.target.closest('[data-i]');
+ if(!g||(e.key&&e.key!=='Enter'))return visit(e);
+ const i=+g.dataset.i,a=S.projects[S.active].items;
+ if(target!==S.active+':'+i){target=S.active+':'+i;return digLabel(`¿Quitar ${ITEMS[a[i]].n}? Tocá otra vez`)}
+ a[i]=null;target=null;digLabel('Listo. Tocá otro o la pala');save();render();
+};
 $('proj').onchange=e=>{S.active=+e.target.value;save();render()};
 $('seed').onchange=e=>{S.seed=e.target.value;save()};
 $('add').onclick=()=>{const n=$('newName').value.trim();if(!n)return say('Escribe el nombre de la materia.');S.active=S.projects.push({name:n,items:[]})-1;$('newName').value='';save();render()};
@@ -386,7 +430,7 @@ $('shop').onclick=e=>{
  const k=e.target.closest('button')?.dataset.b,v=ITEMS[k];if(!v||S.coins<v.c)return;
  S.coins-=v.c;
  // Si hay un brote creciendo, la compra se coloca antes y el brote pasa a la celda siguiente
- S.projects[S.active].items.push(k);
+ plant(k);
  if(v.tree&&!S.seeds.includes(k))S.seeds.push(k);
  say(`${v.n} colocado en tu isla.`);save();render();
 };
