@@ -141,13 +141,14 @@ body.full .cloud{opacity:.25}
 #wipe{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M12%203l10%2018H2zM12%2010v5M12%2018v1%27/%3E%3C/svg%3E")}
 #sync{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M7%202h10v20H7zM11%2018h2%27/%3E%3C/svg%3E")}
 #names{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M4%2020l1-5L16%204l4%204L9%2019zM13%207l4%204%27/%3E%3C/svg%3E")}
-#isle .lbl text{font-size:19px}
+#isle .lbl text{font-size:24px}
 #cfg h3{margin:6px 0 -4px;font-size:14px;color:var(--soft);border-bottom:2px solid var(--line)}
 #cfg .ic{display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer}
 #cfg .ic::before{content:'';flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 #cfg details .ic::before{--i:inherit}
 #cfg summary.ic::after{content:'▾';margin-left:auto}
 #cfg details[open]>summary.ic::after{content:'▴'}
+#cfg h4{margin:0;font-size:13px}
 </style>
 </head>
 <body>
@@ -212,7 +213,16 @@ body.full .cloud{opacity:.25}
 <button class="ic" id="tHelp">¿Cómo se juega?</button>
 <button class="ic" id="tGoals">Objetivos</button>
 <h3>Radio</h3>
-<div class="row c" aria-label="Radio"><button data-radio="https://ais-sa8.cdnstream1.com/3629_64.aac">🎷 Jazz</button><button data-radio="https://npr-ice.streamguys1.com/live.mp3">📰 News (EN)</button></div>
+<h4>Jazz</h4>
+<div class="row c"><button data-radio="https://ais-sa8.cdnstream1.com/3629_64.aac">🎷 Jazz</button><button data-radio="https://stream.srg-ssr.ch/m/rsj/mp3_128 https://stream.srg-ssr.ch/m/rsj/aacp_96">🎺 Swiss Jazz</button><button data-radio="https://ice.somafm.com/sonicuniverse https://ice2.somafm.com/sonicuniverse-128-mp3">🎹 Sonic Universe</button><button data-radio="https://ice.somafm.com/illstreet https://ice2.somafm.com/illstreet-128-mp3">🍸 Lounge</button></div>
+<h4>Para estudiar</h4>
+<div class="row c"><button data-radio="https://ice.somafm.com/groovesalad https://ice2.somafm.com/groovesalad-128-mp3">🌿 Groove Salad</button><button data-radio="https://ice.somafm.com/fluid https://ice2.somafm.com/fluid-128-mp3">🎧 Beats (Fluid)</button><button data-radio="https://ice.somafm.com/deepspaceone https://ice2.somafm.com/deepspaceone-128-mp3">🌌 Deep Space</button><button data-radio="https://ice.somafm.com/dronezone https://ice2.somafm.com/dronezone-128-mp3">☁ Drone Zone</button><button data-radio="https://stream.srg-ssr.ch/m/rsc_de/mp3_128 https://stream.srg-ssr.ch/m/rsc_de/aacp_96">🎻 Clásica</button></div>
+<h4>Barroca y vocal</h4>
+<div class="row c"><button data-radio="https://strm112.1.fm/baroque_mobile_mp3 https://streams.greenhost.nl:8080/barok">🎼 Barroco</button><button data-radio="https://choral.stream.publicradio.org/choral.aac https://choral.stream.publicradio.org/choral.mp3">🎤 Coral</button><button data-radio="https://ice.somafm.com/lush https://ice2.somafm.com/lush-128-mp3">🎙 Voces suaves</button></div>
+<h4>Noticias</h4>
+<div class="row c"><button data-radio="https://npr-ice.streamguys1.com/live.mp3">📰 News (EN)</button></div>
+<label>Reconexión <select id="rc"><option value="suave">Suave (ahorra datos)</option><option value="normal">Normal</option><option value="fuerte">Fuerte (insiste siempre)</option></select></label>
+<p id="rdMsg" role="status" style="margin:0">Radio apagada.</p>
 <h3>Tus datos</h3>
 <details id="sync"><summary class="ic">Conectar dispositivos</summary><div style="display:grid;gap:6px;margin-top:8px">
 <button id="syNew">Crear código</button>
@@ -519,12 +529,36 @@ function fillNames(){
 }
 $('names').ontoggle=()=>{if($('names').open)fillNames()};
 // Radio: sin conexión hasta que se toca; al parar se corta la descarga
-let radio,playing;
-const stopRadio=()=>{if(radio){radio.pause();radio.removeAttribute('src');radio.load()}playing?.classList.remove('on');playing=null};
+let radio,playing,rTimer,rTries=0,rIdx=0,rPos=0,rAt=0;
+const RC={suave:{max:3,stall:15000,cap:30000,mq:6000},normal:{max:10,stall:10000,cap:15000,mq:3000},fuerte:{max:Infinity,stall:6000,cap:6000,mq:1500}};
+let rc='normal';try{const v=localStorage.getItem('pomisland-rc');if(RC[v])rc=v}catch(e){}
+const rdMsg=t=>$('rdMsg').textContent=t;
+const stopRadio=()=>{clearTimeout(rTimer);rTimer=0;playing?.classList.remove('on');playing=null;if(radio){radio.pause();radio.removeAttribute('src');radio.load()}rdMsg('Radio apagada.')};
+function tune(){
+ clearTimeout(rTimer);rTimer=0;const u=playing.dataset.radio.split(' ');
+ radio.src=u[rIdx%u.length];rPos=0;rAt=Date.now();radio.play().catch(()=>{});
+}
+function retry(){
+ if(!playing||rTimer)return;
+ if(!navigator.onLine)return rdMsg('Sin internet. La radio vuelve cuando regrese.');
+ if(rTries>=RC[rc].max){stopRadio();say('No se pudo conectar con la radio.');return rdMsg('Sin señal. Probá otra emisora.')}
+ rIdx++;rTimer=setTimeout(tune,Math.min(RC[rc].cap,1000*2**rTries++));
+ rdMsg('Reconectando… intento '+rTries);
+}
+// vigila que el audio siga avanzando
+setInterval(()=>{
+ if(!playing||rTimer||(rPos&&radio.paused&&!radio.error&&!radio.ended))return;
+ if(radio.currentTime>rPos){
+  if(rTries){rTries=0;say('Radio reconectada.')}
+  rPos=radio.currentTime;rAt=Date.now();rdMsg('▶ Sonando: '+playing.textContent);
+ }else if(Date.now()-rAt>RC[rc].stall)retry();
+},1000);
+$('rc').value=rc;
+$('rc').onchange=()=>{rc=$('rc').value;rTries=0;if(cli)cli.options.reconnectPeriod=RC[rc].mq;try{localStorage.setItem('pomisland-rc',rc)}catch(e){}};
 document.querySelectorAll('[data-radio]').forEach(b=>b.onclick=()=>{
  const again=playing===b;stopRadio();if(again)return;
- radio=radio||new Audio();radio.src=b.dataset.radio;playing=b;b.classList.add('on');
- radio.play().catch(()=>{if(playing===b){stopRadio();say('No se pudo conectar con la radio.')}});
+ if(!radio){radio=new Audio();radio.onerror=radio.onended=()=>retry()}
+ playing=b;b.classList.add('on');rTries=rIdx=0;rdMsg('Conectando…');tune();
 });
 function render(){
  applyNames();
@@ -647,19 +681,28 @@ function pull(raw){
  armed=0;lastSig=sig();save();render();
 }
 const loadMqtt=()=>window.mqtt?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.append(s)});
-function stop(){if(cli)cli.end(true);cli=null}
+let syTimer,syFirst;
+function stop(){clearTimeout(syTimer);if(cli)cli.end(true);cli=null}
 async function connect(c,first){
- stop();code=c;lastT=0;lastSig=sig();
+ stop();code=c;syFirst=first;lastT=0;lastSig=sig();
  try{localStorage.setItem(SY,c)}catch(e){}
  syMsg('Conectando…');
- try{await loadMqtt()}catch(e){return syMsg('Sin internet. Vuelve a tocar Conectar.')}
+ try{await loadMqtt()}catch(e){if(code===c){syMsg('Sin internet, reintentando…');syTimer=setTimeout(()=>connect(c,first),RC[rc].mq*2)}return}
  if(code!==c)return;
  stop();
- const m=cli=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000});
- m.on('connect',()=>{m.subscribe(topic(),{qos:1});if(first){first=false;push(true)}syMsg('✅ Conectado. Código: '+pretty())});
+ const m=cli=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:RC[rc].mq,connectTimeout:10000,keepalive:30});
+ m.on('connect',()=>{m.subscribe(topic(),{qos:1});if(first){first=syFirst=false;push(true)}syMsg('✅ Conectado. Código: '+pretty())});
  m.on('message',(_,p)=>pull(p.toString()));
  m.on('offline',()=>syMsg('Sin conexión, reintentando… Código: '+pretty()));
 }
+// al volver la red o la pestaña, reconecta sin esperar
+function wake(){
+ if(!code)return;
+ if(!cli)return connect(code,syFirst);
+ if(!cli.connected&&!cli.disconnecting)cli.reconnect();
+}
+addEventListener('online',()=>{wake();if(playing){rTries=0;tune()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 $('syNew').onclick=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';connect([...crypto.getRandomValues(new Uint8Array(8))].map(n=>A[n%32]).join(''),true)};
 $('syJoin').onclick=()=>{const c=$('syCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');c.length===8?connect(c):syMsg('El código tiene 8 caracteres.')};
 $('syOff').onclick=()=>{stop();code='';try{localStorage.removeItem(SY)}catch(e){}syMsg('Sin conectar.')};
