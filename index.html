@@ -104,6 +104,26 @@ body.full #time{font-size:min(5.2vw,13vh)}
 /* ligero: sin animaciones continuas */
 .cloud,.spin,.fall,body.full main>.card{animation:none}
 .cloud{left:6%}.cloud~.cloud{left:74%}.cloud~.cloud~.cloud{left:40%}
+#isle rect.tag{opacity:1;fill:var(--card);stroke:var(--ink);stroke-width:2}
+:root[data-theme=dark] #isle text{fill:#fff}
+@media(orientation:landscape){
+ body.full[data-clock=circulo] .ring{position:relative;width:min(42vmin,220px);height:min(42vmin,220px)}
+ body.full[data-clock=circulo] .ring svg{display:block;width:100%;height:100%}
+ body.full[data-clock=circulo] #time{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(14px,5.5vmin,30px)}
+ body.full[data-clock=barra] .ring::after{content:"";display:block;height:14px;margin:6px 0;border:3px solid var(--ink);background:linear-gradient(90deg,var(--acc) var(--p),var(--card) var(--p))}
+ body.full[data-clock=caja] .ring{background:var(--card);border:4px solid var(--ink);box-shadow:5px 5px 0 #0004;padding:8px 14px}
+}
+body.noshop #shop{display:none}
+#help{max-height:85vh;overflow:auto;width:min(340px,86vw)}
+#help p,#help ol{margin:0}#help ol{padding-left:20px}
+#help form{display:grid}
+#help:not([open]){display:none}
+#xCfg{display:none}
+body.full #xCfg{display:block;position:fixed;z-index:6;top:calc(8px + env(safe-area-inset-top,0px));right:76px;padding:2px 9px;font-size:13px;opacity:.6}
+#goals{max-height:85vh;overflow:auto;width:min(340px,86vw)}
+#goals:not([open]){display:none}
+#goals p{margin:0 0 8px}#goals form{display:grid}
+body.full .cloud{opacity:.25}
 </style>
 </head>
 <body>
@@ -128,12 +148,39 @@ body.full #time{font-size:min(5.2vw,13vh)}
 </section>
 </main>
 <button id="xFull">Salir</button>
+<button id="xCfg" aria-label="Configuración">⚙</button>
+<dialog id="help" aria-label="Cómo se juega">
+<h2>Cómo se juega</h2>
+<p><b>De qué trata:</b> estudiás con la técnica Pomodoro y tu estudio hace crecer una aldea en islas flotantes.</p>
+<ol>
+<li>Elegí una isla (materia) y una semilla.</li>
+<li>Tocá <b>Iniciar</b> y estudiá hasta que termine el reloj.</li>
+<li>Se planta tu árbol y ganás 1 moneda y 1 XP por minuto.</li>
+<li>Descansá. Cada 4 enfoques toca un descanso largo.</li>
+<li>Gastá las monedas en la tienda. Cada 100 XP subís un nivel.</li>
+<li>Si abandonás un enfoque, queda un árbol marchito. La ⛏ Pala lo quita.</li>
+</ol>
+<p><b>Objetivo:</b> subir de Campamento a Imperio. Cada etapa pide árboles y edificios, sumando todas tus islas. Ganás al llegar a Imperio. Miralas en 🏆 Objetivos.</p>
+<form method="dialog"><button class="on">Entendido</button></form>
+</dialog>
+<dialog id="goals" aria-label="Objetivos">
+<h2>Objetivos</h2>
+<div id="goalList"></div>
+<form method="dialog"><button class="on">Cerrar</button></form>
+</dialog>
 <dialog id="cfg" aria-label="Configuración">
 <h2>Configuración</h2>
 <button id="tIsle"></button>
 <button id="tMini"></button>
 <button id="tFloat">Temporizador flotante</button>
 <button id="tFull">Pantalla completa</button>
+<button id="tClock"></button>
+<button id="tShop"></button>
+<button id="tHelp">¿Cómo se juega?</button>
+<button id="tGoals">🏆 Objetivos</button>
+<button id="tFloatIsle">Flotante: reloj e isla</button>
+<select id="delSel" aria-label="Isla a eliminar"></select>
+<button id="delIsle">Eliminar isla</button>
 <button id="theme"></button>
 <button id="exp">Guardar respaldo (JSON)</button>
 <button id="imp">Cargar respaldo (JSON)</button>
@@ -215,14 +262,26 @@ function isle(){
  const m=3,n=Math.max(6,Math.ceil(Math.sqrt(items.length+1))),N=n+1,W=N*32,H=N*32,cells=[];
  const others=S.projects.map((p,i)=>[p,i]).filter(([p,i])=>i!==S.active);
  let h='';
- const full=document.body.classList.contains('full'),tall=full&&innerHeight>innerWidth;
- others.forEach(([p,i],k)=>{
-  const side=k%2?1:-1,row=Math.floor(k/3),cols=Math.min(3,others.length-row*3),
-  x=tall?(k%3-(cols-1)/2)*150:side*(W+55),y=tall?H+135+row*105:-30+Math.floor(k/2)*110+(side>0?25:0),a=side*W,
-  q=tall?`M0,${H} Q${x/2},${y} ${x},${y}`:`M${a},${H/2} Q${(a+x)/2},${(H/2+y)/2+45} ${x-side*40},${y+20}`;
+ const full=document.body.classList.contains('full');
+ // Islas repartidas alrededor de la principal, en zigzag y según la forma de la pantalla
+ const box=$('isle'),shape=Math.min(2.4,Math.max(.5,full&&box.clientHeight?box.clientWidth/box.clientHeight:1)),cy=H/2-20;
+ const cols=[-150,0,150];for(let k=0;k<5;k++)cols.push(W+75+k*150,-(W+75+k*150));
+ const slots=[];
+ for(const x of cols)for(let r=-6;r<=6;r++){
+  const y=cy+r*118+(Math.round(Math.abs(x)/150)%2?59:0);
+  if(Math.abs(x)<=150&&y>-135&&y<H+115)continue;
+  slots.push({x,y,d:(x/shape)**2+(y-cy)**2});
+ }
+ slots.sort((a,b)=>a.d-b.d||a.x-b.x);
+ const spots=slots.slice(0,others.length);
+ spots.forEach(({x,y})=>{
+  const q=`M0,${H/2} Q${x/2},${(H/2+y)/2+45} ${x},${y+22}`;
   h+=`<path d="${q}" fill="none" stroke="#8a6248" stroke-width="7" stroke-dasharray="3 3"/><path d="${q}" transform="translate(0,-8)" fill="none" stroke="#62432f"/>`;
+ });
+ others.map(([p,i],k)=>({p,i,...spots[k]})).sort((a,b)=>a.y-b.y).forEach(({p,i,x,y})=>{
   h+=`<g data-p="${i}" tabindex="0" role="button" aria-label="Ir a ${esc(p.name)}"><g transform="translate(${x},${y})">${rock(42,42,22)}${P('0,0 42,21 0,42 -42,21',G('pasto'))}<g transform="translate(0,25) scale(.7)">${ITEMS[p.items.filter(Boolean).at(-1)||'pino'].s}</g><text y="-22" text-anchor="middle">${esc(p.name)}</text></g></g>`;
  });
+ mainBox={W,H};
  h+=rock(W,H,48);
  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
   const x=(i-j)*32,y=(i+j)*16;
@@ -240,10 +299,10 @@ function isle(){
  }
  cells.sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
  for(const[i,j,a]of cells)h+=`<g transform="translate(${(i-j)*32},${(i+j)*16+17}) scale(1.15)">${a}</g>`;
- const vw=others.length?W+110:W+10,bottom=Math.max(H+125,Math.ceil(others.length/2)*110+40);
+ const vw=Math.max(W+10,...spots.map(q=>Math.abs(q.x)+80)),top=Math.min(-75,...spots.map(q=>q.y-45)),bottom=Math.max(H+125,...spots.map(q=>q.y+80));
  const e=$('isle');
  e.style.setProperty('--d',`-${performance.now()/1000%6}s`);
- e.setAttribute('viewBox',`${-vw} -75 ${vw*2} ${bottom+75}`);
+ e.setAttribute('viewBox',`${-vw} ${top} ${vw*2} ${bottom-top}`);
  e.style.setProperty('--d',`-${performance.now()/1000%6}s`) ;
  e.innerHTML=h;
  // En pantalla completa se encuadra todo el contenido, centrado
@@ -254,7 +313,14 @@ let pxN=0;
 function pixel(){
  const e=$('isle'),w=e.clientWidth,h=e.clientHeight;if(!w||!h)return;
  let c=$('px');if(!c){c=document.createElement('canvas');c.id='px';e.before(c)}
+ e.querySelectorAll('[data-p] text').forEach(t=>{
+  const b=t.getBBox();if(!b.width)return;
+  let q=t.previousElementSibling;
+  if(!q||!q.classList.contains('tag')){q=document.createElementNS('http://www.w3.org/2000/svg','rect');q.setAttribute('class','tag');t.before(q)}
+  for(const [n,val] of Object.entries({x:b.x-7,y:b.y-2,width:b.width+14,height:b.height+4}))q.setAttribute(n,val);
+ });
  const k=e.cloneNode(true);
+ k.querySelectorAll('.tag').forEach(t=>t.remove());
  k.querySelectorAll('text').forEach(t=>t.remove());
  k.querySelectorAll('.fall').forEach(t=>t.setAttribute('stroke-dasharray','10 8'));
  k.setAttribute('xmlns','http://www.w3.org/2000/svg');k.setAttribute('width',w);k.setAttribute('height',h);k.removeAttribute('style');
@@ -265,12 +331,39 @@ function pixel(){
   c.width=Math.round(w/2);c.height=Math.round(h/2);
   Object.assign(c.style,{width:w+'px',height:h+'px',left:(e.getBoundingClientRect().left-e.parentNode.getBoundingClientRect().left-e.parentNode.clientLeft)+'px',top:(e.getBoundingClientRect().top-e.parentNode.getBoundingClientRect().top-e.parentNode.clientTop)+'px'});
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  if(floatIsle&&floating())drawFloat();
  };
  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k).replace(/var\((--[\w-]+)\)/g,(m,v)=>css.getPropertyValue(v).trim()));
 }
 let view={noisle:false,mini:false};
 try{Object.assign(view,JSON.parse(localStorage.getItem('islas-vista')))}catch(e){}
+const CLOCKS={numeros:'Números',circulo:'Círculo',barra:'Barra',caja:'Cuadro'};
+// Etapas: cada una exige tambien las anteriores
+const STAGES=[['Campamento',{arbol:5}],['Aldea',{cabana:1,fuente:1,mercado:1}],['Pueblo',{molino:1,escuela:1,invernadero:1}],['Gran Aldea',{biblioteca:1,faro:1,bomberos:1}],['Ciudad',{hospital:1,base:1}],['Reino',{castillo:1,catedral:1}],['Imperio',{arbol:100,castillo:3}]];
+function goals(){
+ const have={arbol:0};
+ S.projects.forEach(p=>p.items.forEach(k=>{if(!k||!ITEMS[k])return;if(ITEMS[k].tree)have.arbol++;else have[k]=(have[k]||0)+1}));
+ let lvl=0,open=true,h='';
+ for(const [name,need] of STAGES){
+  const done=Object.entries(need).every(([k,n])=>(have[k]||0)>=n);
+  open=open&&done;if(open)lvl++;
+  h+=`<p><b>${open?'✅':'⬜'} ${name}</b><br><small>`+Object.entries(need).map(([k,n])=>`${k==='arbol'?'Árboles':ITEMS[k].n} ${Math.min(have[k]||0,n)}/${n}`).join(' · ')+'</small></p>';
+ }
+ $('goalList').innerHTML=h;
+ $('stats').textContent+=lvl?' · '+STAGES[lvl-1][0]:'';
+ let old=null;try{old=localStorage.getItem('islas-etapa')}catch(e){}
+ try{localStorage.setItem('islas-etapa',lvl)}catch(e){}
+ if(old!==null&&lvl>+old){
+  say(`🏆 ¡Alcanzaste la etapa ${STAGES[lvl-1][0]}!`);
+  if(lvl===STAGES.length&&!$('goals').open){$('goalList').insertAdjacentHTML('afterbegin','<p><b>👑 ¡Victoria! Construiste tu Imperio.</b></p>');$('goals').showModal()}
+ }
+}
+$('tGoals').onclick=()=>{$('cfg').close();$('goals').showModal()};
 function applyView(){
+ if(!CLOCKS[view.clock])view.clock='numeros';
+ document.body.dataset.clock=view.clock;
+ $('tShop').textContent=view.noshop?'Mostrar tienda':'Minimizar tienda';
+ $('tClock').textContent='Reloj en horizontal: '+CLOCKS[view.clock];
  for(const k in view)document.body.classList.toggle(k,!!view[k]);
  $('tIsle').textContent=view.noisle?'Mostrar isla':'Ocultar isla';
  $('tMini').textContent=view.mini?'Ampliar reloj':'Minimizar reloj';
@@ -278,11 +371,25 @@ function applyView(){
  pixel();
 }
 $('tIsle').onclick=()=>{view.noisle=!view.noisle;applyView()};
+$('tClock').onclick=()=>{const k=Object.keys(CLOCKS);view.clock=k[(k.indexOf(view.clock)+1)%k.length];applyView()};
+$('tShop').onclick=()=>{view.noshop=!view.noshop;applyView()};
+$('tHelp').onclick=()=>{$('cfg').close();$('help').showModal()};
 $('tMini').onclick=()=>{view.mini=!view.mini;applyView()};
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>document.body.classList.contains('full')?isle():pixel(),200)});
 const pc=document.createElement('canvas');pc.width=320;pc.height=180;
 let vid,pipWin;
+let floatIsle=false,mainBox={W:224,H:224};
+const floating=()=>!!document.pictureInPictureElement||!!(pipWin&&!pipWin.closed);
+function drawIsle(g,css){
+ g.fillStyle=css.getPropertyValue('--sky').trim();g.fillRect(0,180,320,200);
+ const px=$('px'),vb=$('isle').viewBox.baseVal;if(!px||!px.width||!vb)return;
+ const k=Math.min(px.width/vb.width,px.height/vb.height),ox=(px.width-vb.width*k)/2,oy=(px.height-vb.height*k)/2,
+ {W,H}=mainBox,bw=2*W+20,bh=H+175,z=Math.min(320/bw,200/bh);
+ g.imageSmoothingEnabled=false;
+ g.drawImage(px,ox+(-W-10-vb.x)*k,oy+(-75-vb.y)*k,bw*k,bh*k,160-bw*z/2,180,bw*z,bh*z);
+}
 function drawFloat(){
+ document.body.style.setProperty('--p',(100*left()/S.total)+'%');
  const g=pc.getContext('2d'),css=getComputedStyle(document.documentElement),v=n=>css.getPropertyValue(n).trim();
  g.fillStyle=v('--card');g.fillRect(0,0,320,180);
  g.fillStyle=v('--ink');g.textAlign='center';
@@ -290,13 +397,17 @@ function drawFloat(){
  g.font="700 22px 'Baloo 2',system-ui,sans-serif";g.fillText(MODES[S.mode]+(S.end?'':' (en pausa)'),160,36);
  g.fillStyle=v('--line');g.fillRect(24,144,272,12);
  g.fillStyle=v('--acc');g.fillRect(24,144,272*left()/S.total,12);
+ if(floatIsle)drawIsle(g,css);
 }
-$('tFloat').onclick=async()=>{
+const openFloat=async withIsle=>{
  try{
   if(document.pictureInPictureElement)return await document.exitPictureInPicture();
   if(pipWin&&!pipWin.closed)return pipWin.close();
+  if(withIsle&&view.noisle)return say('Mostrá la isla antes de abrirla flotante.');
+  floatIsle=withIsle;pc.height=withIsle?380:180;
+  if(withIsle)isle();
   if(window.documentPictureInPicture){
-   pipWin=await documentPictureInPicture.requestWindow({width:320,height:180});
+   pipWin=await documentPictureInPicture.requestWindow({width:320,height:pc.height});
    pipWin.document.body.style.cssText='margin:0;height:100vh';
    pc.style.cssText='width:100%;height:100%;object-fit:contain';
    pipWin.document.body.append(pc);drawFloat();return;
@@ -311,6 +422,8 @@ $('tFloat').onclick=async()=>{
   await vid.requestPictureInPicture();
  }catch(e){say('Este navegador no permite la ventana flotante.')}
 };
+$('tFloat').onclick=()=>openFloat(false);
+$('tFloatIsle').onclick=()=>openFloat(true);
 function setFull(on){
  document.body.classList.toggle('full',on);
  try{
@@ -326,13 +439,26 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('full'))setFull(false)});
 let wipeArmed=0;
 const wipeText=()=>$('wipe').textContent=wipeArmed?'Tocá otra vez para borrar':'Borrar todo el progreso';
-$('tCfg').onclick=()=>{wipeArmed=0;wipeText();$('cfg').showModal()};
+let delArmed=false;
+const delReset=()=>{delArmed=false;$('delIsle').textContent='Eliminar isla'};
+function fillDel(){$('delSel').replaceChildren(...S.projects.map((p,i)=>new Option(p.name,i,0,i===S.active)));delReset()}
+$('delSel').onchange=delReset;
+$('delIsle').onclick=()=>{
+ const i=+$('delSel').value,msg=S.projects.length<2?'Tiene que quedar una isla':started()&&i===S.active?'Terminá la sesión de esa isla':'';
+ if(msg){$('delIsle').textContent=msg;return}
+ if(!delArmed){delArmed=true;$('delIsle').textContent=`¿Borrar “${S.projects[i].name}”? Tocá otra vez`;return}
+ S.projects.splice(i,1);
+ if(S.active>i||S.active>=S.projects.length)S.active--;
+ digging=false;target=null;$('dig').classList.remove('on');digLabel('⛏ Pala');
+ save();render();fillDel();if($('names').open)fillNames();
+};
+$('tCfg').onclick=()=>{fillDel();wipeArmed=0;wipeText();$('cfg').showModal()};
 $('close').onclick=()=>$('cfg').close();
 $('wipe').onclick=()=>{
  if(!wipeArmed){wipeArmed=1;return wipeText()}
  const dark=S.dark;S=fresh();S.dark=dark;armed=0;save();render();$('cfg').close();say('Progreso borrado.');
 };
-$('cfg').addEventListener('click',e=>{if(['tIsle','tMini','tFloat','tFull'].includes(e.target.id))$('cfg').close()});
+$('cfg').addEventListener('click',e=>{if(['tIsle','tMini','tFloat','tFloatIsle','tFull'].includes(e.target.id))$('cfg').close()});
 function tickUI(){
  const s=left(),t=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
  if($('time').textContent!==t)$('time').textContent=t;$('arc').style.strokeDashoffset=100-100*s/S.total;if(document.pictureInPictureElement||(pipWin&&!pipWin.closed))drawFloat();document.title=S.end?t+' · Pom-Island':'Pom-Island';
@@ -377,6 +503,7 @@ function render(){
  $('mins').value=S.mins[S.mode];
  $('shop').innerHTML=Object.entries(ITEMS).filter(([k,v])=>v.c).map(([k,v])=>`<button data-b="${k}" ${S.coins<v.c?'disabled':''}><svg viewBox="-28 -64 56 76">${v.s}</svg>${esc(v.n)}<br>🪙 ${v.c}</button>`).join('');
  $('hist').replaceChildren(...(S.history.length?S.history.slice(0,6).map(h=>`${h.date}: ${h.project}, ${h.min} min ${h.ok?'completados':'(marchito)'}`):['Completa tu primer enfoque para verlo aquí.']).map(t=>Object.assign(document.createElement('li'),{textContent:t})));
+ goals();
  $('theme').textContent='Modo oscuro: '+(S.dark?'sí':'no');
  tickUI();isle();
 }
@@ -454,10 +581,12 @@ setInterval(()=>{
  if(!S.end)return;
  if(left()<=0)return finish();
  tickUI();
- if(Date.now()-last>30000&&!document.hidden){last=Date.now();isle()}
+ if(Date.now()-last>30000&&(!document.hidden||floatIsle&&floating())){last=Date.now();isle()}
 },500);
+$('xCfg').onclick=$('tCfg').onclick;
 render();
 applyView();
+document.fonts?.ready.then(pixel);
 </script>
 </body>
 </html>
