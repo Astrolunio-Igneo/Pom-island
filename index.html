@@ -822,7 +822,7 @@ async function connect(c,first){
  if(code!==c)return;
  stop();
  const m=cli=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:RC[rc].mq,connectTimeout:10000,keepalive:30});
- m.on('connect',()=>{m.subscribe([topic(),topic()+'/m',topic()+'/data'],{qos:1});sent='';muPub({a:'ask'});if(first){first=syFirst=false;push(true)}else if(wilted)push(true);syMsg('✅ Conectado. Código: '+pretty())});
+ m.on('connect',()=>{m.subscribe([topic(),topic()+'/m',topic()+'/data'],{qos:1});readyAt=Date.now()+4000;dirty=true;muPub({a:'ask'});if(first){first=syFirst=false;push(true)}else if(wilted)push(true);syMsg('✅ Conectado. Código: '+pretty())});
  m.on('message',(t,p)=>t.endsWith('/data')?getData(p.toString()):t.endsWith('/m')?muGet(p.toString()):pull(p.toString()));
  m.on('offline',()=>syMsg('Sin conexión, reintentando… Código: '+pretty()));
 }
@@ -839,40 +839,58 @@ $('syJoin').onclick=()=>{const c=$('syCode').value.toUpperCase().replace(/[^A-Z0
 $('syOff').onclick=()=>{stop();code='';try{localStorage.removeItem(SY)}catch(e){}syMsg('Sin conectar.')};
 ['go','reset','modes'].forEach(i=>$(i).addEventListener('click',()=>push()));
 $('mins').addEventListener('change',()=>push());
-// Islas: el dispositivo que creó el código manda; el otro copia, preguntando antes
-const OWN='pomisland-owner',LAST='pomisland-last',BACK='pomisland-backup';
-const KEYS=['coins','xp','seeds','seed','history','projects','active'];
+// Islas: al vincular se copian las del dispositivo que creó el código; después manda el último cambio, desde cualquiera
+const OWN='pomisland-owner',LAST='pomisland-last2',STAMP='pomisland-stamp',BACK='pomisland-backup';
+const KEYS=['coins','xp','seeds','seed','history','projects','active','title','names'];
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
-const snap=o=>JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,o[k]])));
-let sent='',declined=false,pending='';
+const data=o=>Object.fromEntries(KEYS.map(k=>[k,o[k]??(k==='names'?{}:k==='title'?'':null)]));
+// Los contadores del día cambian solos: no cuentan como cambio
+const snap=o=>JSON.stringify(data(clean(JSON.parse(JSON.stringify(o)))),(k,v)=>k==='day'||k==='today'?undefined:v);
+let declined=false,pending='',dirty=false,readyAt=0;
 // Nombre sugerido según el sistema que informa el navegador; se puede cambiar
 const guess=()=>{const u=navigator.userAgent;return /Android/.test(u)?(/Mobile/.test(u)?'Teléfono Android':'Tablet Android'):/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Windows/.test(u)?'PC Windows':/CrOS/.test(u)?'Chromebook':/Mac/.test(u)?'Mac':/Linux/.test(u)?'PC Linux':'Dispositivo'};
 const devName=()=>get('pomisland-name')||guess();
 $('syName').value=devName();
-$('syName').onchange=e=>{put('pomisland-name',e.target.value.trim().slice(0,30));e.target.value=devName();sent=''};
+$('syName').onchange=e=>{put('pomisland-name',e.target.value.trim().slice(0,30));e.target.value=devName();dirty=true};
 const owner=()=>get(OWN)===code;
+const linked=()=>!!code&&(owner()||!!get(LAST));
+// Anota la hora de cada cambio propio, aun sin conexión
+function track(){
+ if(!linked())return;
+ const mine=snap(S);
+ if(mine===get(LAST))return;
+ put(STAMP,Math.max(Date.now(),+get(STAMP)+1));put(LAST,mine);dirty=true;
+}
 function getData(raw){
- if(owner()||declined)return;
- if(document.hidden){pending=raw;return}
- let next,copy,from;
- try{const {dev,...data}=JSON.parse(raw);from=String(dev||'Dispositivo principal').slice(0,30);next=clean(JSON.parse(JSON.stringify({...S,...data})))}catch(e){return}
- const incoming=snap(next),mine=snap(S);
- if(incoming===mine)return put(LAST,incoming);
- if(mine!==get(LAST)){
-  if(!confirm(`¿Querés pasar las islas de «${from}» a «${devName()}»?\n\nSe reemplazan las islas, monedas e historial de «${devName()}». Podés revertirlo con «Restaurar mis islas anteriores».`)){declined=true;return}
-  copy=JSON.stringify(S);
-  if(!put(BACK,copy)&&!confirm('No pude guardar una copia para revertir. ¿Reemplazar igual?')){declined=true;return}
+ let d,next,incoming;
+ try{d=JSON.parse(raw);if(d.id===ME)return;const {dev,id,t,...rest}=d;next=clean(JSON.parse(JSON.stringify({...S,...rest})));incoming=snap(next)}catch(e){return}
+ track();
+ const t=+d.t||0;
+ if(linked()){
+  if(t<=+get(STAMP))return;
+ }else{
+  if(declined)return;
+  if(document.hidden){pending=raw;return}
+  if(incoming!==snap(S)){
+   const from=String(d.dev||'Dispositivo principal').slice(0,30);
+   if(!confirm(`¿Querés pasar las islas de «${from}» a «${devName()}»?\n\nSe reemplazan las islas, nombres, monedas e historial de «${devName()}». Podés revertirlo con «Restaurar mis islas anteriores».`)){declined=true;return}
+   if(!put(BACK,JSON.stringify(S))&&!confirm('No pude guardar una copia para revertir. ¿Reemplazar igual?')){declined=true;return}
+  }
  }
- S=next;put(LAST,incoming);save();render();
+ S=next;put(STAMP,t);put(LAST,incoming);dirty=false;save();render();
+ if($('names').open)fillNames();
+ if($('cfg').open)fillDel();
 }
 setInterval(()=>{
- if(!cli||!cli.connected||!owner())return;
- const j=JSON.stringify({...JSON.parse(snap(S)),dev:devName()});
- if(j!==sent){sent=j;cli.publish(topic()+'/data',j,{qos:1,retain:true})}
-},3000);
+ track();
+ if(!dirty||!linked()||!cli||!cli.connected||Date.now()<readyAt)return;
+ dirty=false;
+ cli.publish(topic()+'/data',JSON.stringify({...data(S),id:ME,t:+get(STAMP),dev:devName()}),{qos:1,retain:true});
+},1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pending){const r=pending;pending='';getData(r)}});
-$('syNew').addEventListener('click',()=>{put(OWN,code);sent=''});
-$('syJoin').addEventListener('click',()=>{if(get(OWN)!==code)put(OWN,'');put(LAST,'');declined=false});
+const unlink=()=>{put(LAST,'');put(STAMP,0);declined=false;pending='';dirty=false};
+$('syNew').addEventListener('click',()=>{put(OWN,code);unlink()});
+$('syJoin').addEventListener('click',()=>{if($('syCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'').length!==8)return;if(get(OWN)!==code)put(OWN,'');unlink()});
 $('syBack').onclick=()=>{
  const b=get(BACK);
  if(!b)return syMsg('No hay copia anterior en este dispositivo.');
