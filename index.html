@@ -257,9 +257,10 @@ body.full #xCfg{right:100px}
 <p id="rdMsg" role="status" style="margin:0">Radio apagada.</p>
 <h3>Tus datos</h3>
 <details id="sync"><summary class="ic">Conectar dispositivos</summary><div style="display:grid;gap:6px;margin-top:8px">
+<label>Nombre de este dispositivo <input id="syName" maxlength="30"></label>
 <button id="syNew">Crear código</button>
 <input id="syCode" placeholder="Escribe el código" maxlength="9" autocapitalize="characters" autocomplete="off">
-<button id="syJoin">Conectar</button><button id="syOff">Desconectar</button>
+<button id="syJoin">Conectar</button><button id="syOff">Desconectar</button><button id="syBack">↩ Restaurar mis islas anteriores</button>
 <p id="syMsg" role="status" style="margin:0">Sin conectar.</p></div></details>
 <button class="ic" id="exp">Guardar respaldo (JSON)</button>
 <button class="ic" id="imp">Cargar respaldo (JSON)</button>
@@ -821,8 +822,8 @@ async function connect(c,first){
  if(code!==c)return;
  stop();
  const m=cli=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:RC[rc].mq,connectTimeout:10000,keepalive:30});
- m.on('connect',()=>{m.subscribe([topic(),topic()+'/m'],{qos:1});if(first){first=syFirst=false;push(true)}else if(wilted)push(true);syMsg('✅ Conectado. Código: '+pretty())});
- m.on('message',(t,p)=>t.endsWith('/m')?muGet(p.toString()):pull(p.toString()));
+ m.on('connect',()=>{m.subscribe([topic(),topic()+'/m',topic()+'/data'],{qos:1});sent='';muPub({a:'ask'});if(first){first=syFirst=false;push(true)}else if(wilted)push(true);syMsg('✅ Conectado. Código: '+pretty())});
+ m.on('message',(t,p)=>t.endsWith('/data')?getData(p.toString()):t.endsWith('/m')?muGet(p.toString()):pull(p.toString()));
  m.on('offline',()=>syMsg('Sin conexión, reintentando… Código: '+pretty()));
 }
 // al volver la red o la pestaña, reconecta sin esperar
@@ -838,6 +839,46 @@ $('syJoin').onclick=()=>{const c=$('syCode').value.toUpperCase().replace(/[^A-Z0
 $('syOff').onclick=()=>{stop();code='';try{localStorage.removeItem(SY)}catch(e){}syMsg('Sin conectar.')};
 ['go','reset','modes'].forEach(i=>$(i).addEventListener('click',()=>push()));
 $('mins').addEventListener('change',()=>push());
+// Islas: el dispositivo que creó el código manda; el otro copia, preguntando antes
+const OWN='pomisland-owner',LAST='pomisland-last',BACK='pomisland-backup';
+const KEYS=['coins','xp','seeds','seed','history','projects','active'];
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+const snap=o=>JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,o[k]])));
+let sent='',declined=false,pending='';
+// Nombre sugerido según el sistema que informa el navegador; se puede cambiar
+const guess=()=>{const u=navigator.userAgent;return /Android/.test(u)?(/Mobile/.test(u)?'Teléfono Android':'Tablet Android'):/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Windows/.test(u)?'PC Windows':/CrOS/.test(u)?'Chromebook':/Mac/.test(u)?'Mac':/Linux/.test(u)?'PC Linux':'Dispositivo'};
+const devName=()=>get('pomisland-name')||guess();
+$('syName').value=devName();
+$('syName').onchange=e=>{put('pomisland-name',e.target.value.trim().slice(0,30));e.target.value=devName();sent=''};
+const owner=()=>get(OWN)===code;
+function getData(raw){
+ if(owner()||declined)return;
+ if(document.hidden){pending=raw;return}
+ let next,copy,from;
+ try{const {dev,...data}=JSON.parse(raw);from=String(dev||'Dispositivo principal').slice(0,30);next=clean(JSON.parse(JSON.stringify({...S,...data})))}catch(e){return}
+ const incoming=snap(next),mine=snap(S);
+ if(incoming===mine)return put(LAST,incoming);
+ if(mine!==get(LAST)){
+  if(!confirm(`¿Querés pasar las islas de «${from}» a «${devName()}»?\n\nSe reemplazan las islas, monedas e historial de «${devName()}». Podés revertirlo con «Restaurar mis islas anteriores».`)){declined=true;return}
+  copy=JSON.stringify(S);
+  if(!put(BACK,copy)&&!confirm('No pude guardar una copia para revertir. ¿Reemplazar igual?')){declined=true;return}
+ }
+ S=next;put(LAST,incoming);save();render();
+}
+setInterval(()=>{
+ if(!cli||!cli.connected||!owner())return;
+ const j=JSON.stringify({...JSON.parse(snap(S)),dev:devName()});
+ if(j!==sent){sent=j;cli.publish(topic()+'/data',j,{qos:1,retain:true})}
+},3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pending){const r=pending;pending='';getData(r)}});
+$('syNew').addEventListener('click',()=>{put(OWN,code);sent=''});
+$('syJoin').addEventListener('click',()=>{if(get(OWN)!==code)put(OWN,'');put(LAST,'');declined=false});
+$('syBack').onclick=()=>{
+ const b=get(BACK);
+ if(!b)return syMsg('No hay copia anterior en este dispositivo.');
+ if(!confirm('¿Volver a las islas que tenía este dispositivo antes de copiar? Se desconectará.'))return;
+ $('syOff').click();S=clean(JSON.parse(b));save();render();syMsg('Islas restauradas.');
+};
 // Elementos en pixel art: cada dibujo se reduce a una grilla, con pocos tonos y contorno
 async function pixelate(){
  const X=-30,Y=-66,Z=1.5,w=40,h=54,defs=document.querySelector('body>svg defs').outerHTML,css=getComputedStyle(document.documentElement);
@@ -873,10 +914,10 @@ try{const c=localStorage.getItem(SY);if(c)connect(c)}catch(e){}
 <div id="mu" hidden><button data-a="prev" aria-label="Anterior">⏮</button><button data-a="toggle" id="muPlay" aria-label="Reproducir o pausar">▶</button><button data-a="next" aria-label="Siguiente">⏭</button><button id="muOpen" aria-label="Elegir tema">♫</button></div>
 <script>
 /* Mi música: cada dispositivo reproduce sus archivos; por el código se envían solo las órdenes */
-const au=new Audio();let songs=[],mi=0;
+const au=new Audio();let songs=[],mi=0,remoteOn=false;
 const muShow=()=>{$('mu').hidden=false};
 const muDraw=()=>{
- $('muPlay').textContent=au.paused?'▶':'⏸';
+ $('muPlay').textContent=(songs.length?!au.paused:remoteOn)?'⏸\uFE0E':'▶\uFE0E';
  $('muList').replaceChildren(...songs.map((f,i)=>Object.assign(document.createElement('button'),{type:'button',className:i===mi?'ic on':'ic',textContent:f.name.replace(/\.\w+$/,''),onclick:()=>{muLoad(i);muStart().then(muSend)}})));
 };
 function muLoad(i){
@@ -899,7 +940,10 @@ async function muDo(a){
 }
 function muGet(raw){
  let d;try{d=JSON.parse(raw)}catch(e){return}
- if(!d||d.id===ME||!['play','pause','next','prev','toggle'].includes(d.a))return;
+ if(!d||d.id===ME)return;
+ if(d.a==='state'){if(!songs.length){remoteOn=!!d.on;muShow();muDraw()}return}
+ if(d.a==='ask'){if(songs.length)muPub({a:'state',on:!au.paused});return}
+ if(!['play','pause','next','prev','toggle'].includes(d.a))return;
  muShow();
  const k=songs.findIndex(f=>f.name===d.name);
  if(k>=0&&k!==mi)muLoad(k);
@@ -913,7 +957,7 @@ $('mu').onclick=async e=>{
  if(!songs.length)return muPub({a});
  await muDo(a);muSend();
 };
-au.onplay=au.onpause=muDraw;
+au.onplay=au.onpause=()=>{muDraw();muPub({a:'state',on:!au.paused})};
 au.onended=()=>muDo('next');
 for(const [btn,inp] of [['muDir','fDir'],['muOne','fOne']]){
  $(btn).onclick=()=>$(inp).click();
