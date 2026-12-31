@@ -206,6 +206,7 @@ body.full #xCfg{right:100px}
 <li>Descansá. Cada 4 enfoques toca un descanso largo.</li>
 <li>Gastá las monedas en la tienda. Cada 100 XP subís un nivel.</li>
 <li>El árbol se marchita si reiniciás un enfoque, lo pausás más de 1 minuto y medio o salís de la página por más de ese tiempo. El árbol marchito queda en la isla.</li>
+<li>Al terminar un descanso tenés que iniciar el enfoque: hay 2 minutos tras el corto y 5 tras el largo. Si no, se marchitan todos los árboles del bloque de 4.</li>
 </ol>
 <p><b>Objetivo:</b> subir de Campamento a Imperio. Cada etapa pide árboles y edificios, sumando todas tus islas. Ganás al llegar a Imperio. Miralas en 🏆 Objetivos.</p>
 <form method="dialog"><button class="on">Entendido</button></form>
@@ -306,8 +307,8 @@ seco:{n:'Árbol marchito',s:shade(10)+'<path d="M0,0V-28M0,-14L-10,-24M0,-20L11,
 };
 const MODES={focus:'Enfoque',short:'Descanso corto',long:'Descanso largo'};
 // La pala deja huecos (null); lo siguiente que plantes ocupa el primero
-const plant=k=>{const a=S.projects[S.active].items,i=a.indexOf(null);i<0?a.push(k):a[i]=k};
-const fresh=()=>({coins:0,xp:0,dark:matchMedia('(prefers-color-scheme: dark)').matches,mins:{focus:25,short:5,long:15},projects:['Estudio','Programación','Lectura'].map(n=>({name:n,items:[]})),active:0,seeds:['pino'],seed:'pino',history:[],mode:'focus',end:0,left:1500,total:1500,round:0});
+const plant=k=>{const a=S.projects[S.active].items,i=a.indexOf(null);i<0?a.push(k):a[i]=k;return i<0?a.length-1:i};
+const fresh=()=>({coins:0,xp:0,dark:matchMedia('(prefers-color-scheme: dark)').matches,mins:{focus:25,short:5,long:15},projects:['Estudio','Programación','Lectura'].map(n=>({name:n,items:[]})),active:0,seeds:['pino'],seed:'pino',history:[],mode:'focus',end:0,left:1500,total:1500,round:0,due:0,block:[]});
 const cleanIcon=v=>typeof v==='string'&&(/^data:image\/svg\+xml,[^"<>]{1,30000}$/.test(v)||/^[^<>"&:]{1,8}$/.test(v))?v:'';
 const isSvg=v=>!!v&&v.startsWith('data:');
 const emo=p=>p.icon&&!isSvg(p.icon)?p.icon+' ':'';
@@ -330,7 +331,7 @@ function clean(d){
  s.seeds=['pino',...['roble','cerezo'].filter(k=>(s.seeds||[]).includes(k))];
  s.seed=s.seeds.includes(s.seed)?s.seed:'pino';
  s.history=Array.isArray(s.history)?s.history.slice(0,200):[];
- s.total=num(s.total,0)||s.mins[s.mode]*60;s.left=num(s.left,s.total);s.end=num(s.end,0);
+ s.total=num(s.total,0)||s.mins[s.mode]*60;s.left=num(s.left,s.total);s.end=num(s.end,0);s.due=num(s.due,0);s.block=Array.isArray(s.block)?s.block.slice(-4):[];
  return s;
 }
 let S,ac,armed=0;
@@ -690,17 +691,22 @@ $('dClose').onclick=()=>$('diary').close();
 function finish(){
  const min=Math.round(S.total/60);
  if(S.mode==='focus'){
-  plant(S.seed);S.coins+=min;S.xp+=min;log(true,min);
-  setMode(++S.round%4?'short':'long');say(`¡Árbol completo! Ganaste ${min} monedas y ${min} XP.`);
+  if(S.round%4===0)S.block=[];
+  const i=plant(S.seed);S.block.push({p:S.projects[S.active].name,i,k:S.seed});S.coins+=min;S.xp+=min;log(true,min);
+  setMode(++S.round%4?'short':'long');say(`¡Árbol completo! +${min} monedas y XP. Tras el descanso tenés ${GRACE[S.mode]/60000} min para volver.`);
   const p=S.projects[S.active],t=stats(p),g=goalOf(p);
   if(g&&t.today>=g&&t.paid!==day()){t.paid=day();S.coins+=BONUS;say(`🎯 ¡Meta del día cumplida! +${BONUS} monedas.`)}
- }else{setMode('focus');say('Descanso terminado. ¿Plantamos otro?')}
+ }else{
+  if(S.block.length)S.due=(S.end||Date.now())+GRACE[S.mode];
+  setMode('focus');say('Descanso terminado. ¿Plantamos otro?')}
  chime();save();render();
 }
 $('go').onclick=()=>{
  try{ac=ac||new AudioContext();ac.resume()}catch(e){}
  armed=0;
+ if(overdue())return wiltBlock();
  if(overPause())return wilt();
+ if(S.mode==='focus')S.due=0;
  if(S.end){S.left=left();S.end=0;S.paused=Date.now();say('En pausa.');countdown()}else{S.paused=0;S.end=Date.now()+S.left*1000;beat();say('')}
  save();render();
 };
@@ -768,8 +774,26 @@ function wilt(done,at=S.paused?S.paused+LIMIT:Date.now()){
  if(linked()){put(STAMP,Math.max(at,+get(STAMP)+1));put(LAST,snap(S));dirty=true}
  if(typeof cli!=='undefined')push(true);
 }
+// Penalización: no volver al enfoque a tiempo marchita los árboles del bloque de 4
+const GRACE={short:120000,long:300000};
+const overdue=()=>S.due>0&&Date.now()>S.due&&!(S.mode==='focus'&&started());
+function wiltBlock(){
+ const at=S.due;
+ track();
+ let n=0;
+ for(const t of S.block){
+  const a=S.projects.find(p=>p.name===t.p)?.items;if(!a)continue;
+  const i=a[t.i]===t.k?t.i:a.lastIndexOf(t.k);
+  if(i>=0){a[i]='seco';n++}
+ }
+ S.block=[];S.due=0;S.round-=S.round%4;setMode('focus');wilted=Date.now();
+ say(`No volviste a tiempo: se marchitaron ${n} árboles del bloque.`);save();render();
+ if(linked()){put(STAMP,Math.max(at,+get(STAMP)+1));put(LAST,snap(S));dirty=true}
+ if(typeof cli!=='undefined')push(true);
+}
 function checkAway(){
  S.projects.forEach(stats);
+ if(overdue())return wiltBlock();
  if(overPause())return wilt();
  let seen=0;try{seen=+localStorage.getItem(SEEN)}catch(e){}
  if(S.mode==='focus'&&S.end&&seen&&Date.now()-seen>LIMIT)wilt(S.total-Math.max(0,(S.end-seen)/1000),seen+LIMIT);
@@ -778,8 +802,10 @@ addEventListener('pagehide',beat);
 addEventListener('pageshow',e=>{if(e.persisted)checkAway()});
 let last=0;
 setInterval(()=>{
+ if(overdue())return wiltBlock();
  if(overPause())return wilt();
  countdown();
+ if(S.due&&!(S.mode==='focus'&&started())){const r=Math.ceil((S.due-Date.now())/1000);say(`Descanso terminado. En ${Math.floor(r/60)}:${String(r%60).padStart(2,'0')} se marchitan los árboles del bloque.`)}
  if(!S.end)return;
  if(Date.now()-beatAt>5000)beat();
  if(left()<=0)return finish();
@@ -794,14 +820,14 @@ document.fonts?.ready.then(pixel);
 /* Sincronización del temporizador entre dispositivos (MQTT) */
 const SY='islas-sync',ME=Math.random().toString(36).slice(2);
 let cli=null,code='',lastT=0,lastSig='';
-const sig=()=>JSON.stringify([S.mode,S.end,S.left,S.total,S.mins,S.round,S.paused]);
+const sig=()=>JSON.stringify([S.mode,S.end,S.left,S.total,S.mins,S.round,S.paused,S.due,S.block]);
 const syMsg=t=>$('syMsg').textContent=t;
 const topic=()=>'pomisland/v1/'+code;
 const pretty=()=>code.slice(0,4)+'-'+code.slice(4);
 function push(force){
  if(!cli||(!force&&sig()===lastSig))return;
  lastSig=sig();lastT=Date.now();
- cli.publish(topic(),JSON.stringify({id:ME,t:lastT,mode:S.mode,end:S.end,left:S.left,total:S.total,mins:S.mins,round:S.round,paused:S.paused}),{qos:1,retain:true});
+ cli.publish(topic(),JSON.stringify({id:ME,t:lastT,mode:S.mode,end:S.end,left:S.left,total:S.total,mins:S.mins,round:S.round,paused:S.paused,due:S.due,block:S.block}),{qos:1,retain:true});
 }
 const heard={};
 function pull(raw){
@@ -810,7 +836,7 @@ function pull(raw){
  heard[d.id]=d.t;
  if(d.end&&d.end<=Date.now())return; // sesión ya vencida
  if(S.end&&left()<=0)finish();
- Object.assign(S,{mode:d.mode,end:+d.end||0,left:+d.left||0,total:+d.total,round:+d.round||0,paused:d.paused?Date.now()-Math.max(0,d.t-d.paused):0});
+ Object.assign(S,{mode:d.mode,end:+d.end||0,left:+d.left||0,total:+d.total,round:+d.round||0,due:+d.due||0,block:Array.isArray(d.block)?d.block.slice(-4):[],paused:d.paused?Date.now()-Math.max(0,d.t-d.paused):0});
  for(const k in MODES)S.mins[k]=Math.min(180,Math.max(1,+d.mins?.[k]||S.mins[k]));
  armed=0;lastSig=sig();save();render();
 }
