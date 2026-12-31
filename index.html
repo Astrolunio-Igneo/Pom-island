@@ -124,6 +124,7 @@ body.full #xCfg{display:block;position:fixed;z-index:6;top:calc(8px + env(safe-a
 #goals:not([open]){display:none}
 #goals p{margin:0 0 8px}#goals form{display:grid}
 body.full .cloud{opacity:.25}
+#isle .lbl{cursor:pointer}
 #tFs{display:grid;place-items:center;align-self:stretch;padding:4px 9px}
 #tIsle{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M2%2012s4-7%2010-7%2010%207%2010%207-4%207-10%207S2%2012%202%2012zM12%209a3%203%200%201%200%200%206%203%203%200%200%200%200-6z%27/%3E%3C/svg%3E")}
 #tMini{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M12%207v5l3%202M12%203a9%209%200%201%200%200%2018%209%209%200%200%200%200-18z%27/%3E%3C/svg%3E")}
@@ -149,6 +150,27 @@ body.full .cloud{opacity:.25}
 #cfg summary.ic::after{content:'▾';margin-left:auto}
 #cfg details[open]>summary.ic::after{content:'▴'}
 #cfg h4{margin:0;font-size:13px}
+#mu{position:fixed;z-index:6;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:4px;opacity:.75}
+#mu[hidden]{display:none}#mu button{padding:3px 9px;font-size:13px}
+/* PC: pantalla grande con mouse; el teléfono no cambia */
+@media(min-width:900px) and (min-height:500px) and (hover:hover) and (pointer:fine){
+body{font-size:clamp(15px,.55vw + 9px,20px)}
+main{max-width:1800px;padding:16px;gap:18px;grid-template-columns:minmax(280px,21vw) minmax(0,1fr) minmax(280px,21vw)}
+body:not(.full) .ring{width:min(100%,260px)}
+body:not(.full) #time{font-size:clamp(30px,2.4vw,44px)}
+body:not(.full) #isle{height:calc(100vh - 220px);min-height:420px;max-height:none}
+#shop button{font-size:.9em}#shop svg{height:76px}
+dialog{width:min(440px,90vw)}#help,#goals{width:min(480px,90vw)}
+body.full main>.card{width:30vw;gap:10px}
+body.full #time{font-size:min(5vw,14vh)}
+body.full #go{min-width:220px;padding:12px 24px;font-size:1.3em}
+body.full #msg{font-size:1.15em}
+body.full #xFull,body.full #xCfg{font-size:1em;padding:6px 14px}
+body.full #xCfg{right:100px}
+#mu{left:16px;bottom:16px;gap:8px;opacity:.9}
+#mu button{padding:8px 18px;font-size:1.1em}
+}
+#msg{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -164,7 +186,7 @@ body.full .cloud{opacity:.25}
 <div class="stage">
 <i class="cloud" style="top:6%;--o:.8"></i><i class="cloud" style="top:44%;--o:.45;animation-delay:-25s"></i><i class="cloud" style="top:80%;--o:.6;animation-delay:-44s"></i>
 <svg id="isle" aria-label="Islas flotantes de tus proyectos"></svg>
-<div class="row c" style="position:relative"><select id="proj" aria-label="Isla activa"></select><input id="newName" placeholder="Nueva materia" maxlength="30" size="14"><button id="add">Crear isla</button><button id="dig">⛏ Pala</button></div>
+<div class="row c" style="position:relative"><select id="proj" aria-label="Isla activa"></select><input id="newName" placeholder="Nueva materia" maxlength="30" size="14"><button id="add">Crear isla</button></div>
 </div>
 <section class="card">
 <h2>Tienda de la aldea</h2><div id="shop"></div>
@@ -183,10 +205,14 @@ body.full .cloud{opacity:.25}
 <li>Se planta tu árbol y ganás 1 moneda y 1 XP por minuto.</li>
 <li>Descansá. Cada 4 enfoques toca un descanso largo.</li>
 <li>Gastá las monedas en la tienda. Cada 100 XP subís un nivel.</li>
-<li>Si abandonás un enfoque, queda un árbol marchito. La ⛏ Pala lo quita.</li>
+<li>El árbol se marchita si reiniciás un enfoque, lo pausás más de 1 minuto y medio o salís de la página por más de ese tiempo. El árbol marchito queda en la isla.</li>
 </ol>
 <p><b>Objetivo:</b> subir de Campamento a Imperio. Cada etapa pide árboles y edificios, sumando todas tus islas. Ganás al llegar a Imperio. Miralas en 🏆 Objetivos.</p>
 <form method="dialog"><button class="on">Entendido</button></form>
+</dialog>
+<dialog id="diary" aria-label="Diario de la isla">
+<h3 id="dTitle" style="margin:0"></h3><div id="dBody"></div>
+<button id="dClose">Cerrar</button>
 </dialog>
 <dialog id="goals" aria-label="Objetivos">
 <h2>Objetivos</h2>
@@ -211,7 +237,13 @@ body.full .cloud{opacity:.25}
 <button class="ic" id="delIsle">Eliminar isla</button>
 <h3>Ayuda y logros</h3>
 <button class="ic" id="tHelp">¿Cómo se juega?</button>
+<button class="ic" id="tDiary">🔥 Racha y diario</button>
 <button class="ic" id="tGoals">Objetivos</button>
+<h3>Mi música</h3>
+<button class="ic" id="muDir">📁 Elegir una carpeta</button>
+<button class="ic" id="muOne">🎵 Elegir canciones sueltas</button>
+<input type="file" id="fDir" webkitdirectory hidden><input type="file" id="fOne" accept="audio/*,.mp3" multiple hidden>
+<button class="ic" id="muBar">Mostrar controles de música</button>
 <h3>Radio</h3>
 <h4>Jazz</h4>
 <div class="row c"><button data-radio="https://ais-sa8.cdnstream1.com/3629_64.aac">🎷 Jazz</button><button data-radio="https://stream.srg-ssr.ch/m/rsj/mp3_128 https://stream.srg-ssr.ch/m/rsj/aacp_96">🎺 Swiss Jazz</button><button data-radio="https://ice.somafm.com/sonicuniverse https://ice2.somafm.com/sonicuniverse-128-mp3">🎹 Sonic Universe</button><button data-radio="https://ice.somafm.com/illstreet https://ice2.somafm.com/illstreet-128-mp3">🍸 Lounge</button></div>
@@ -262,16 +294,34 @@ catedral:{n:'Catedral',c:500,s:shade(26)+block(19,24,'#e6dccb','#b5a995')+P('-22
 escuela:{n:'Escuela',c:140,s:shade(24)+block(20,18,'#e8b45c','#bd8a3c')+P('-23,-28 0,-17 23,-28 0,-40','#a94f3f')+win(-15,-11)+win(-8,-7.5)+win(8,-9)+'<path d="M0,-38V-56" stroke="#555" stroke-width="2"/>'+P('1,-56 12,-53 1,-49','#4d8fd6')},
 bomberos:{n:'Bomberos',c:200,s:shade(23)+block(19,19,'#d2493c','#a3342b')+P('-22,-29 0,-18 22,-29 0,-40','#5a5f6b')+P('-15,-3 -5,2 -5,-11 -15,-16','#eee')+win(7,-9)},
 hospital:{n:'Hospital',c:300,s:shade(25)+block(20,28,'#f7f7f4','#c9ccd1')+P('-20,-38 0,-28 20,-38 0,-48','#e3e6ea')+'<path d="M0,-44V-32M-6,-38H6" stroke="#d93d3d" stroke-width="4"/>'+win(-15,-12)+win(-8,-8.5)+win(5,-8)+win(12,-12)},
+torre:{n:'Torre de perforación',c:200,s:shade(22)+block(18,6,'#9a9eaa','#6f7380')+'<path d="M-13,-10L-3,-58M13,-10L3,-58M-11,-20L8,-34M11,-20L-8,-34M-8,-34L5,-48M8,-34L-5,-48M-11,-20H11M-8,-34H8M-5,-48H5" stroke="#3d414d" stroke-width="3" fill="none"/>'+P('-6,-58 6,-58 6,-63 -6,-63','#d24b3e')},
+bomba:{n:'Bomba de petróleo',c:160,s:shade(24)+block(20,5,'#9a9eaa','#6f7380')+'<path d="M-6,-8L0,-32L6,-8" stroke="#3d414d" stroke-width="4" fill="none"/><path d="M-18,-26L18,-40" stroke="#e8a526" stroke-width="6"/><path d="M19,-38V-8" stroke="#222" stroke-width="2"/>'+P('13,-46 24,-46 27,-34 18,-32','#e8a526')+C(-17,-17,8,'#3d414d')},
+tanque:{n:'Tanque de crudo',c:130,s:shade(24)+'<path d="M-20,-32V-4A20,9 0 0 0 20,-4V-32Z" fill="#c9ccd4"/><path d="M-20,-20A20,9 0 0 0 20,-20" stroke="#d24b3e" stroke-width="6" fill="none"/><ellipse cy="-32" rx="20" ry="9" fill="#eceef2"/>'+C(0,-12,5,'#1d1d24')},
+refineria:{n:'Refinería',c:300,s:shade(27)+block(22,8,'#9a9eaa','#6f7380')+[[-15,34],[-3,46],[10,28]].map(([x,h])=>`<rect x="${x}" y="${-h-8}" width="8" height="${h}" fill="#c9ccd4"/><rect x="${x}" y="${-h-8}" width="8" height="5" fill="#d24b3e"/>`).join('')+'<path d="M-11,-24H14M1,-36H22V-10" stroke="#e8a526" stroke-width="3" fill="none"/>'+C(2,-60,5,'#ffb13b')},
+bandera:{n:'Altar con bandera de EE. UU.',c:240,s:shade(24)+block(21,7,'#cfd2d8','#9a9eaa')+'<g transform="translate(0,-7)">'+block(13,6,'#e6e8ec','#b9bcc4')+'</g><path d="M-14,-12V-62" stroke="#62432f" stroke-width="3"/><rect x="-12" y="-62" width="36" height="24" fill="#fff"/><path d="M-12,-60H24M-12,-53H24M-12,-47H24M-12,-41H24" stroke="#c8313e" stroke-width="3.5"/><rect x="-12" y="-62" width="17" height="12" fill="#2b4a8b"/>'+C(-8,-59,1.6,'#fff')+C(0,-59,1.6,'#fff')+C(-4,-54,1.6,'#fff')},
+libertad:{n:'Estatua de la Libertad',c:400,s:shade(22)+block(15,14,'#d9c9a8','#a9936f')+P('-10,-18 10,-18 5,-44 -5,-44','#6fb5a0')+C(0,-48,6,'#8fd0ba')+'<path d="M-6,-52L-10,-58M-2,-54L-3,-61M3,-54L5,-61M6,-52L11,-57" stroke="#6fb5a0" stroke-width="2"/><path d="M5,-40L16,-55" stroke="#6fb5a0" stroke-width="5"/>'+P('13,-56 20,-56 18,-52 15,-52','#e8a526')+C(17,-60,4,'#ffd766')+P('-13,-37 -6,-40 -4,-29 -11,-26','#4f9a86')},
 seco:{n:'Árbol marchito',s:shade(10)+'<path d="M0,0V-28M0,-14L-10,-24M0,-20L11,-31M0,-28L-5,-37" fill="none" stroke="#8d7a68" stroke-width="3" stroke-linecap="round"/>'}
 };
 const MODES={focus:'Enfoque',short:'Descanso corto',long:'Descanso largo'};
 // La pala deja huecos (null); lo siguiente que plantes ocupa el primero
 const plant=k=>{const a=S.projects[S.active].items,i=a.indexOf(null);i<0?a.push(k):a[i]=k};
 const fresh=()=>({coins:0,xp:0,dark:matchMedia('(prefers-color-scheme: dark)').matches,mins:{focus:25,short:5,long:15},projects:['Estudio','Programación','Lectura'].map(n=>({name:n,items:[]})),active:0,seeds:['pino'],seed:'pino',history:[],mode:'focus',end:0,left:1500,total:1500,round:0});
+const cleanIcon=v=>typeof v==='string'&&(/^data:image\/svg\+xml,[^"<>]{1,30000}$/.test(v)||/^[^<>"&:]{1,8}$/.test(v))?v:'';
+const isSvg=v=>!!v&&v.startsWith('data:');
+const emo=p=>p.icon&&!isSvg(p.icon)?p.icon+' ':'';
+// Etiqueta de una isla: nombre con emoji, o con SVG a la izquierda
+const label=(p,y,z)=>`<text x="${isSvg(p.icon)?z/2+2:0}" y="${y}" text-anchor="middle">${esc(emo(p)+p.name)}</text>`+(isSvg(p.icon)?`<image href="${p.icon}" width="${z}" height="${z}"/>`:'');
+function toIcon(code){
+ code=code.trim();
+ if(!code.includes('<'))return cleanIcon(code);
+ const el=new DOMParser().parseFromString(code.includes('xmlns=')?code:code.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'),'image/svg+xml').documentElement;
+ if(el.nodeName!=='svg'||el.querySelector('parsererror'))return '';
+ return cleanIcon('data:image/svg+xml,'+encodeURIComponent(new XMLSerializer().serializeToString(el)));
+}
 function clean(d){
  if(!d||!Array.isArray(d.projects)||!d.projects.length)throw 0;
  const s={...fresh(),...d},num=(v,x)=>Number.isFinite(+v)&&+v>=0?+v:x;
- s.projects=d.projects.map(p=>({name:String(p.name).slice(0,30),items:(p.items||[]).filter(i=>i===null||ITEMS[i])}));
+ s.projects=d.projects.map(p=>({name:String(p.name).slice(0,30),goal:p.goal,st:p.st,icon:cleanIcon(p.icon),items:(p.items||[]).filter(i=>i===null||ITEMS[i])}));
  s.coins=num(s.coins,0);s.xp=num(s.xp,0);s.active=s.projects[s.active]?+s.active:0;
  for(const k in MODES)s.mins={...s.mins,[k]:Math.min(180,num(s.mins[k],25)||1)};
  s.mode=MODES[s.mode]?s.mode:'focus';
@@ -287,7 +337,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){say('No
 const say=t=>$('msg').textContent=t;
 const left=()=>S.end?Math.max(0,Math.ceil((S.end-Date.now())/1000)):S.left;
 const started=()=>S.end||S.left<S.total;
-function setMode(m){S.mode=m;S.end=0;S.total=S.left=Math.round(S.mins[m]*60);armed=0}
+function setMode(m){S.paused=0;S.mode=m;S.end=0;S.total=S.left=Math.round(S.mins[m]*60);armed=0}
 function chime(){
  if(!ac)return;
  [523,659,784].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.22;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.15,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+1.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.3)});
@@ -324,7 +374,7 @@ function isle(){
   h+=`<path d="${q}" fill="none" stroke="#8a6248" stroke-width="7" stroke-dasharray="3 3"/><path d="${q}" transform="translate(0,-8)" fill="none" stroke="#62432f"/>`;
  });
  others.map(([p,i],k)=>({p,i,...spots[k]})).sort((a,b)=>a.y-b.y).forEach(({p,i,x,y})=>{
-  h+=`<g data-p="${i}" tabindex="0" role="button" aria-label="Ir a ${esc(p.name)}"><g transform="translate(${x},${y})">${rock(42,42,22)}${P('0,0 42,21 0,42 -42,21',G('pasto'))}<g transform="translate(0,25) scale(.7)">${ITEMS[p.items.filter(Boolean).at(-1)||'pino'].s}</g><text y="-22" text-anchor="middle">${esc(p.name)}</text></g></g>`;
+  h+=`<g data-p="${i}" tabindex="0" role="button" aria-label="Ir a ${esc(p.name)}"><g transform="translate(${x},${y})">${rock(42,42,22)}${P('0,0 42,21 0,42 -42,21',G('pasto'))}<g transform="translate(0,25) scale(.7)">${ITEMS[p.items.filter(Boolean).at(-1)||'pino'].s}</g>${label(p,-22,16)}</g></g>`;
  });
  mainBox={W,H};
  h+=rock(W,H,48);
@@ -344,7 +394,7 @@ function isle(){
  }
  cells.sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
  for(const[i,j,a]of cells)h+=`<g transform="translate(${(i-j)*32},${(i+j)*16+17}) scale(1.15)">${a}</g>`;
- h+=`<g class="lbl"><text y="${H+82}" text-anchor="middle">${esc(S.projects[S.active].name)}</text></g>`;
+ h+=`<g class="lbl">${label(S.projects[S.active],H+82,26)}</g>`;
  const vw=Math.max(W+10,...spots.map(q=>Math.abs(q.x)+80)),top=Math.min(-75,...spots.map(q=>q.y-45)),bottom=Math.max(H+125,...spots.map(q=>q.y+80));
  const e=$('isle');
  e.style.setProperty('--d',`-${performance.now()/1000%6}s`);
@@ -355,7 +405,7 @@ function isle(){
  if(full){const q=e.getBBox();if(q.width)e.setAttribute('viewBox',`${q.x-10} ${q.y-10} ${q.width+20} ${q.height+20}`)}
  pixel();
 }
-let pxN=0;
+let pxN=0,pxSrc='';
 function pixel(){
  const e=$('isle'),w=e.clientWidth,h=e.clientHeight;if(!w||!h)return;
  let c=$('px');if(!c){c=document.createElement('canvas');c.id='px';e.before(c)}
@@ -363,23 +413,31 @@ function pixel(){
   const b=t.getBBox();if(!b.width)return;
   let q=t.previousElementSibling;
   if(!q||!q.classList.contains('tag')){q=document.createElementNS('http://www.w3.org/2000/svg','rect');q.setAttribute('class','tag');t.before(q)}
-  for(const [n,val] of Object.entries({x:b.x-7,y:b.y-2,width:b.width+14,height:b.height+4}))q.setAttribute(n,val);
+  const im=t.nextElementSibling;let extra=0;
+  if(im&&im.tagName==='image'){const z=+im.getAttribute('width');extra=z+4;im.setAttribute('x',b.x-extra);im.setAttribute('y',b.y+(b.height-z)/2)}
+  for(const [n,val] of Object.entries({x:b.x-extra-7,y:b.y-2,width:b.width+extra+14,height:b.height+4}))q.setAttribute(n,val);
  });
  const k=e.cloneNode(true);
- k.querySelectorAll('.tag').forEach(t=>t.remove());
+ k.querySelectorAll('.tag,image').forEach(t=>t.remove());
  k.querySelectorAll('text').forEach(t=>t.remove());
  k.querySelectorAll('.fall').forEach(t=>t.setAttribute('stroke-dasharray','10 8'));
  k.setAttribute('xmlns','http://www.w3.org/2000/svg');k.setAttribute('width',w);k.setAttribute('height',h);k.removeAttribute('style');
  k.insertAdjacentHTML('afterbegin',document.querySelector('body>svg defs').outerHTML);
- const css=getComputedStyle(document.documentElement),img=new Image(),n=++pxN;
+ const css=getComputedStyle(document.documentElement);
+ const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k).replace(/var\((--[\w-]+)\)/g,(m,v)=>css.getPropertyValue(v).trim()));
+ const place=()=>{const r=e.getBoundingClientRect(),o=e.parentNode.getBoundingClientRect();Object.assign(c.style,{width:w+'px',height:h+'px',left:(r.left-o.left-e.parentNode.clientLeft)+'px',top:(r.top-o.top-e.parentNode.clientTop)+'px'})};
+ if(src===pxSrc)return place();
+ pxSrc=src;
+ const img=new Image(),n=++pxN;
+ img.onerror=()=>{pxSrc=''};
  img.onload=()=>{
   if(n!==pxN)return;
   c.width=Math.round(w/2);c.height=Math.round(h/2);
-  Object.assign(c.style,{width:w+'px',height:h+'px',left:(e.getBoundingClientRect().left-e.parentNode.getBoundingClientRect().left-e.parentNode.clientLeft)+'px',top:(e.getBoundingClientRect().top-e.parentNode.getBoundingClientRect().top-e.parentNode.clientTop)+'px'});
+  place();
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   if(floatIsle&&floating())drawFloat();
  };
- img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k).replace(/var\((--[\w-]+)\)/g,(m,v)=>css.getPropertyValue(v).trim()));
+ img.src=src;
 }
 let view={noisle:false,mini:false};
 try{Object.assign(view,JSON.parse(localStorage.getItem('islas-vista')))}catch(e){}
@@ -495,7 +553,6 @@ $('delIsle').onclick=()=>{
  if(!delArmed){delArmed=true;$('delIsle').textContent=`¿Borrar “${S.projects[i].name}”? Tocá otra vez`;return}
  S.projects.splice(i,1);
  if(S.active>i||S.active>=S.projects.length)S.active--;
- digging=false;target=null;$('dig').classList.remove('on');digLabel('⛏ Pala');
  save();render();fillDel();if($('names').open)fillNames();
 };
 $('tCfg').onclick=()=>{fillDel();wipeArmed=0;wipeText();$('cfg').showModal()};
@@ -514,6 +571,26 @@ function applyNames(){
  for(const k in ITEMS)ITEMS[k].n=S.names?.[k]||BASE[k];
  document.querySelector('h1').textContent=S.title||'Pom-Island';
 }
+function iconRow(p){
+ const el=(tag,o)=>Object.assign(document.createElement(tag),o),box=el('div',{}),note=el('small',{});
+ box.style.cssText='display:flex;flex-wrap:wrap;gap:4px;align-items:center';
+ const set=v=>{p.icon=v;save();render();fillNames()};
+ const apply=code=>{const v=toIcon(code);if(v||!code.trim())set(v);else note.textContent='No es un emoji ni un SVG válido (o es muy grande).'};
+ const pick=el('select',{ariaLabel:'Ícono de '+p.name});
+ pick.append(new Option('Ícono…','-'),new Option('Sin ícono',''),...['📚','💻','📖','🛢️','⛽','⚙️','🧪','🔬','📐','🧮','🌍','🇬🇧','🎨','🎵','♟️','💪'].map(e=>new Option(e,e)));
+ pick.onchange=()=>set(pick.value);
+ const txt=el('input',{placeholder:'Emoji o <svg>…',value:p.icon&&!isSvg(p.icon)?p.icon:''});
+ txt.style.cssText='flex:1;min-width:0';txt.onchange=()=>apply(txt.value);
+ const file=el('input',{type:'file',accept:'.svg,image/svg+xml',hidden:true});
+ file.onchange=async()=>{if(file.files[0])apply(await file.files[0].text())};
+ const up=el('button',{type:'button',className:'ic',textContent:'Subir SVG',onclick:()=>file.click()});
+ box.append(pick,txt,up,file);
+ const goal=el('input',{type:'number',min:0,max:24,value:goalOf(p)});
+ goal.onchange=()=>{p.goal=Math.min(24,Math.max(0,Math.round(+goal.value)||0));save();render()};
+ const gl=el('label',{textContent:'Meta diaria '});gl.append(goal);box.append(gl);
+ if(isSvg(p.icon))box.append(el('img',{src:p.icon,alt:'Ícono actual',width:24,height:24}));
+ box.append(note);return box;
+}
 function fillNames(){
  const field=(label,value,set)=>{
   const l=document.createElement('label'),i=document.createElement('input');
@@ -523,7 +600,7 @@ function fillNames(){
  };
  $('nameList').replaceChildren(
   field('Título del juego',S.title||'Pom-Island',v=>S.title=v),
-  ...S.projects.map((p,n)=>field('Isla '+(n+1),p.name,v=>{if(v)p.name=v})),
+  ...S.projects.flatMap((p,n)=>[field('Isla '+(n+1),p.name,v=>{if(v)p.name=v}),iconRow(p)]),
   ...Object.keys(ITEMS).map(k=>field(BASE[k],ITEMS[k].n,v=>S.names={...S.names,[k]:v}))
  );
 }
@@ -558,13 +635,13 @@ $('rc').onchange=()=>{rc=$('rc').value;rTries=0;if(cli)cli.options.reconnectPeri
 document.querySelectorAll('[data-radio]').forEach(b=>b.onclick=()=>{
  const again=playing===b;stopRadio();if(again)return;
  if(!radio){radio=new Audio();radio.onerror=radio.onended=()=>retry()}
- playing=b;b.classList.add('on');rTries=rIdx=0;rdMsg('Conectando…');tune();
+ au.pause();playing=b;b.classList.add('on');rTries=rIdx=0;rdMsg('Conectando…');tune();
 });
 function render(){
  applyNames();
  document.documentElement.dataset.theme=S.dark?'dark':'light';
  $('stats').textContent=`🪙 ${S.coins}   Nivel ${1+Math.floor(S.xp/100)} (${S.xp%100}/100 XP)`;
- $('proj').replaceChildren(...S.projects.map((p,i)=>new Option(`${p.name} (${p.items.filter(Boolean).length})`,i,0,i===S.active)));
+ $('proj').replaceChildren(...S.projects.map((p,i)=>new Option(`${emo(p)}${p.name} (${p.items.filter(Boolean).length})`,i,0,i===S.active)));
  $('seed').replaceChildren(...S.seeds.map(k=>new Option(ITEMS[k].n,k,0,k===S.seed)));
  $('proj').disabled=$('seed').disabled=$('add').disabled=$('mins').disabled=!!started();
  $('modes').innerHTML=Object.entries(MODES).map(([k,v])=>`<button data-m="${k}" class="${k===S.mode?'on':''}">${v}</button>`).join('');
@@ -574,22 +651,55 @@ function render(){
  $('shop').innerHTML=Object.entries(ITEMS).filter(([k,v])=>v.c).map(([k,v])=>`<button data-b="${k}" ${S.coins<v.c?'disabled':''}><svg viewBox="-28 -64 56 76">${v.s}</svg>${esc(v.n)}<br>🪙 ${v.c}</button>`).join('');
  $('hist').replaceChildren(...(S.history.length?S.history.slice(0,6).map(h=>`${h.date}: ${h.project}, ${h.min} min ${h.ok?'completados':'(marchito)'}`):['Completa tu primer enfoque para verlo aquí.']).map(t=>Object.assign(document.createElement('li'),{textContent:t})));
  goals();
+ {const p=S.projects[S.active],g=goalOf(p);$('tDiary').textContent=`🔥 ${streak()}`+` días · diario`}
  $('theme').textContent='Modo oscuro: '+(S.dark?'sí':'no');
  tickUI();isle();
 }
-const log=(ok,min)=>S.history.unshift({date:new Date().toLocaleDateString('es'),project:S.projects[S.active].name,min,ok});
+// Racha, meta diaria y diario de cada isla
+const day=(d=new Date())=>d.toLocaleDateString('es'),BONUS=20;
+const goalOf=p=>Number.isInteger(p.goal)?p.goal:/engineer/i.test(p.name)?6:/foreign/i.test(p.name)?4:0;
+function stats(p){
+ if(!p.st){
+  const h=S.history.filter(x=>x.project===p.name),ok=h.filter(x=>x.ok);
+  p.st={since:h.at(-1)?.date||day(),ok:ok.length,bad:h.length-ok.length,min:ok.reduce((a,x)=>a+x.min,0),day:day(),today:ok.filter(x=>x.date===day()).length,paid:''};
+ }
+ if(p.st.day!==day()){p.st.day=day();p.st.today=0}
+ return p.st;
+}
+function streak(){
+ const days=new Set(S.history.filter(x=>x.ok).map(x=>x.date)),d=new Date();let n=0;
+ if(!days.has(day(d)))d.setDate(d.getDate()-1);
+ while(days.has(day(d))){n++;d.setDate(d.getDate()-1)}
+ return n;
+}
+const log=(ok,min)=>{
+ const p=S.projects[S.active],t=stats(p);
+ if(ok){t.ok++;t.today++;t.min+=min}else t.bad++;
+ S.history.unshift({date:day(),project:p.name,min,ok});
+};
+function diary(){
+ const p=S.projects[S.active],t=stats(p),g=goalOf(p);
+ $('dTitle').textContent=emo(p)+p.name;
+ $('dBody').innerHTML=`🔥 Racha: ${streak()} días<br>🎯 Hoy: ${+t.today}${g?' de '+g:''}<br>⏱ ${(t.min/60).toFixed(1)} horas estudiadas<br>🌳 ${+t.ok} enfoques completos<br>🥀 ${+t.bad} marchitos<br>📅 Registro desde ${esc(String(t.since))}`;
+ if(!$('diary').open)$('diary').showModal();
+}
+$('tDiary').onclick=()=>{$('cfg').close();diary()};
+$('dClose').onclick=()=>$('diary').close();
 function finish(){
  const min=Math.round(S.total/60);
  if(S.mode==='focus'){
   plant(S.seed);S.coins+=min;S.xp+=min;log(true,min);
   setMode(++S.round%4?'short':'long');say(`¡Árbol completo! Ganaste ${min} monedas y ${min} XP.`);
+  const p=S.projects[S.active],t=stats(p),g=goalOf(p);
+  if(g&&t.today>=g&&t.paid!==day()){t.paid=day();S.coins+=BONUS;say(`🎯 ¡Meta del día cumplida! +${BONUS} monedas.`)}
  }else{setMode('focus');say('Descanso terminado. ¿Plantamos otro?')}
  chime();save();render();
 }
 $('go').onclick=()=>{
  try{ac=ac||new AudioContext();ac.resume()}catch(e){}
  armed=0;
- if(S.end){S.left=left();S.end=0;say('En pausa. Tu brote te espera.')}else{S.end=Date.now()+S.left*1000;say('')}
+ if(overPause())return wilt();
+ if(S.end){S.left=left();S.end=0;S.paused=Date.now();say('En pausa.');countdown()}else{S.paused=0;S.end=Date.now()+S.left*1000;beat();say('')}
  save();render();
 };
 $('reset').onclick=()=>{
@@ -610,16 +720,7 @@ const visit=e=>{
  if(started())return say('Termina o reinicia la sesión antes de cambiar de isla.');
  S.active=+g.dataset.p;save();render();
 };
-let digging=false,target=null;
-const digLabel=t=>$('dig').textContent=t;
-$('dig').onclick=()=>{digging=!digging;target=null;$('dig').classList.toggle('on',digging);digLabel(digging?'Tocá qué quitar':'⛏ Pala')};
-$('isle').onclick=$('isle').onkeydown=e=>{
- const g=digging&&e.target.closest('[data-i]');
- if(!g||(e.key&&e.key!=='Enter'))return visit(e);
- const i=+g.dataset.i,a=S.projects[S.active].items;
- if(target!==S.active+':'+i){target=S.active+':'+i;return digLabel(`¿Quitar ${ITEMS[a[i]].n}? Tocá otra vez`)}
- a[i]=null;target=null;digLabel('Listo. Tocá otro o la pala');save();render();
-};
+$('isle').onclick=$('isle').onkeydown=e=>{if(!e.key&&e.target.closest('.lbl'))return diary();visit(e)};
 $('proj').onchange=e=>{S.active=+e.target.value;save();render()};
 $('seed').onchange=e=>{S.seed=e.target.value;save()};
 $('add').onclick=()=>{const n=$('newName').value.trim();if(!n)return say('Escribe el nombre de la materia.');S.active=S.projects.push({name:n,items:[]})-1;$('newName').value='';save();render()};
@@ -646,9 +747,37 @@ $('file').onchange=async e=>{
  try{S=clean(JSON.parse(await f.text()));save();render();$('cfg').close();say('Respaldo importado.')}catch(x){$('cfg').close();say('Ese archivo no es un respaldo válido.')}
  e.target.value='';
 };
+// Marchitado: pausa o ausencia de más de 1 minuto y medio
+const LIMIT=90000,SEEN='pomisland-seen';
+let wilted=0;
+let beatAt=0;
+const beat=()=>{beatAt=Date.now();if(S.end)try{localStorage.setItem(SEEN,Date.now())}catch(e){}};
+const overPause=()=>S.mode==='focus'&&!S.end&&started()&&S.paused>0&&Date.now()-S.paused>LIMIT;
+function countdown(){
+ if(S.mode==='focus'&&!S.end&&S.paused>0&&started()){
+  const r=Math.max(0,Math.ceil((LIMIT-(Date.now()-S.paused))/1000));
+  say(`En pausa. En ${Math.floor(r/60)}:${String(r%60).padStart(2,'0')} el brote se marchita.`);
+ }else if($('msg').textContent.startsWith('En pausa. En'))say('');
+}
+function wilt(done){
+ plant('seco');log(false,Math.round((done??S.total-left())/60));setMode('focus');wilted=Date.now();
+ say('El árbol se marchitó.');save();render();
+ if(typeof cli!=='undefined')push(true);
+}
+function checkAway(){
+ S.projects.forEach(stats);
+ if(overPause())return wilt();
+ let seen=0;try{seen=+localStorage.getItem(SEEN)}catch(e){}
+ if(S.mode==='focus'&&S.end&&seen&&Date.now()-seen>LIMIT)wilt(S.total-Math.max(0,(S.end-seen)/1000));
+}
+addEventListener('pagehide',beat);
+addEventListener('pageshow',e=>{if(e.persisted)checkAway()});
 let last=0;
 setInterval(()=>{
+ if(overPause())return wilt();
+ countdown();
  if(!S.end)return;
+ if(Date.now()-beatAt>5000)beat();
  if(left()<=0)return finish();
  tickUI();
  if(Date.now()-last>30000&&(!document.hidden||floatIsle&&floating())){last=Date.now();isle()}
@@ -661,22 +790,23 @@ document.fonts?.ready.then(pixel);
 /* Sincronización del temporizador entre dispositivos (MQTT) */
 const SY='islas-sync',ME=Math.random().toString(36).slice(2);
 let cli=null,code='',lastT=0,lastSig='';
-const sig=()=>JSON.stringify([S.mode,S.end,S.left,S.total,S.mins,S.round]);
+const sig=()=>JSON.stringify([S.mode,S.end,S.left,S.total,S.mins,S.round,S.paused]);
 const syMsg=t=>$('syMsg').textContent=t;
 const topic=()=>'pomisland/v1/'+code;
 const pretty=()=>code.slice(0,4)+'-'+code.slice(4);
 function push(force){
  if(!cli||(!force&&sig()===lastSig))return;
  lastSig=sig();lastT=Date.now();
- cli.publish(topic(),JSON.stringify({id:ME,t:lastT,mode:S.mode,end:S.end,left:S.left,total:S.total,mins:S.mins,round:S.round}),{qos:1,retain:true});
+ cli.publish(topic(),JSON.stringify({id:ME,t:lastT,mode:S.mode,end:S.end,left:S.left,total:S.total,mins:S.mins,round:S.round,paused:S.paused}),{qos:1,retain:true});
 }
+const heard={};
 function pull(raw){
  let d;try{d=JSON.parse(raw)}catch(e){return}
- if(!d||d.id===ME||!MODES[d.mode]||!(d.t>lastT)||!(d.total>0))return;
- lastT=d.t;
+ if(!d||d.id===ME||!MODES[d.mode]||!(d.t>Math.max(wilted,heard[d.id]||0))||!(d.total>0))return;
+ heard[d.id]=d.t;
  if(d.end&&d.end<=Date.now())return; // sesión ya vencida
  if(S.end&&left()<=0)finish();
- Object.assign(S,{mode:d.mode,end:+d.end||0,left:+d.left||0,total:+d.total,round:+d.round||0});
+ Object.assign(S,{mode:d.mode,end:+d.end||0,left:+d.left||0,total:+d.total,round:+d.round||0,paused:d.paused?Date.now()-Math.max(0,d.t-d.paused):0});
  for(const k in MODES)S.mins[k]=Math.min(180,Math.max(1,+d.mins?.[k]||S.mins[k]));
  armed=0;lastSig=sig();save();render();
 }
@@ -684,15 +814,15 @@ const loadMqtt=()=>window.mqtt?Promise.resolve():new Promise((ok,no)=>{const s=d
 let syTimer,syFirst;
 function stop(){clearTimeout(syTimer);if(cli)cli.end(true);cli=null}
 async function connect(c,first){
- stop();code=c;syFirst=first;lastT=0;lastSig=sig();
+ stop();code=c;syFirst=first;lastT=wilted;lastSig=sig();
  try{localStorage.setItem(SY,c)}catch(e){}
  syMsg('Conectando…');
  try{await loadMqtt()}catch(e){if(code===c){syMsg('Sin internet, reintentando…');syTimer=setTimeout(()=>connect(c,first),RC[rc].mq*2)}return}
  if(code!==c)return;
  stop();
  const m=cli=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:RC[rc].mq,connectTimeout:10000,keepalive:30});
- m.on('connect',()=>{m.subscribe(topic(),{qos:1});if(first){first=syFirst=false;push(true)}syMsg('✅ Conectado. Código: '+pretty())});
- m.on('message',(_,p)=>pull(p.toString()));
+ m.on('connect',()=>{m.subscribe([topic(),topic()+'/m'],{qos:1});if(first){first=syFirst=false;push(true)}else if(wilted)push(true);syMsg('✅ Conectado. Código: '+pretty())});
+ m.on('message',(t,p)=>t.endsWith('/m')?muGet(p.toString()):pull(p.toString()));
  m.on('offline',()=>syMsg('Sin conexión, reintentando… Código: '+pretty()));
 }
 // al volver la red o la pestaña, reconecta sin esperar
@@ -708,7 +838,111 @@ $('syJoin').onclick=()=>{const c=$('syCode').value.toUpperCase().replace(/[^A-Z0
 $('syOff').onclick=()=>{stop();code='';try{localStorage.removeItem(SY)}catch(e){}syMsg('Sin conectar.')};
 ['go','reset','modes'].forEach(i=>$(i).addEventListener('click',()=>push()));
 $('mins').addEventListener('change',()=>push());
+// Elementos en pixel art: cada dibujo se reduce a una grilla, con pocos tonos y contorno
+async function pixelate(){
+ const X=-30,Y=-66,Z=1.5,w=40,h=54,defs=document.querySelector('body>svg defs').outerHTML,css=getComputedStyle(document.documentElement);
+ for(const it of Object.values(ITEMS))try{
+  // las aspas del molino quedan aparte para que sigan girando
+  const cut=it.s.indexOf('<g transform="translate(-3,-34)">'),base=cut<0?it.s:it.s.slice(0,cut),extra=cut<0?'':it.s.slice(cut);
+  const img=new Image();
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${X} ${Y} ${w*Z} ${h*Z}">${defs}${base}</svg>`.replace(/var\((--[\w-]+)\)/g,(m,v)=>css.getPropertyValue(v).trim()));
+  await img.decode();
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d');g.drawImage(img,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data,solid=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&d[(y*w+x)*4+3]>=120,paths={};
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const i=(y*w+x)*4;let f='';
+   if(solid(x,y))f='#'+[0,1,2].map(k=>Math.min(255,Math.round(d[i+k]/36)*36).toString(16).padStart(2,'0')).join('');
+   else if(solid(x-1,y)||solid(x+1,y)||solid(x,y-1)||solid(x,y+1))f='#2b1c2e';
+   else if(d[i+3]>30)f='#1d3b2a55';
+   if(f)paths[f]=(paths[f]||'')+`M${X+x*Z},${Y+y*Z}h${Z}v${Z}h${-Z}z`;
+  }
+  it.s=Object.entries(paths).map(([f,p])=>`<path d="${p}" fill="${f}" shape-rendering="crispEdges"/>`).join('')+extra;
+ }catch(e){}
+ render();
+}
+pixelate();
+checkAway();
 try{const c=localStorage.getItem(SY);if(c)connect(c)}catch(e){}
+</script>
+<dialog id="muDlg" aria-label="Mis canciones"><h3 style="margin:0">Mis canciones</h3>
+<div id="muList" style="max-height:50vh;overflow:auto;display:grid;gap:4px"></div>
+<button type="button" onclick="document.getElementById('fDir').click()">📁 Elegir una carpeta</button>
+<button type="button" onclick="document.getElementById('fOne').click()">🎵 Elegir canciones sueltas</button>
+<button type="button" onclick="this.closest('dialog').close()">Cerrar</button></dialog>
+<div id="mu" hidden><button data-a="prev" aria-label="Anterior">⏮</button><button data-a="toggle" id="muPlay" aria-label="Reproducir o pausar">▶</button><button data-a="next" aria-label="Siguiente">⏭</button><button id="muOpen" aria-label="Elegir tema">♫</button></div>
+<script>
+/* Mi música: cada dispositivo reproduce sus archivos; por el código se envían solo las órdenes */
+const au=new Audio();let songs=[],mi=0;
+const muShow=()=>{$('mu').hidden=false};
+const muDraw=()=>{
+ $('muPlay').textContent=au.paused?'▶':'⏸';
+ $('muList').replaceChildren(...songs.map((f,i)=>Object.assign(document.createElement('button'),{type:'button',className:i===mi?'ic on':'ic',textContent:f.name.replace(/\.\w+$/,''),onclick:()=>{muLoad(i);muStart().then(muSend)}})));
+};
+function muLoad(i){
+ if(!songs.length)return;
+ mi=(i+songs.length)%songs.length;
+ if(au.src)URL.revokeObjectURL(au.src);
+ au.src=URL.createObjectURL(songs[mi]);muDraw();
+}
+async function muStart(){
+ if(playing)stopRadio();
+ try{await au.play()}catch(e){say('Tocá ▶ en este dispositivo para activar el audio.')}
+}
+const muPub=m=>{if(cli&&cli.connected)cli.publish(topic()+'/m',JSON.stringify({id:ME,...m}),{qos:1})};
+const muSend=()=>muPub({a:au.paused?'pause':'play',name:songs[mi]?.name});
+async function muDo(a){
+ if(!songs.length)return;
+ if(a==='next'||a==='prev'){muLoad(mi+(a==='next'?1:-1));await muStart()}
+ else if(a==='pause'||(a==='toggle'&&!au.paused))au.pause();
+ else await muStart();
+}
+function muGet(raw){
+ let d;try{d=JSON.parse(raw)}catch(e){return}
+ if(!d||d.id===ME||!['play','pause','next','prev','toggle'].includes(d.a))return;
+ muShow();
+ const k=songs.findIndex(f=>f.name===d.name);
+ if(k>=0&&k!==mi)muLoad(k);
+ muDo(d.a);
+}
+$('mu').onclick=async e=>{
+ const a=e.target.dataset.a;
+ if(e.target.id==='muOpen'){muDraw();return $('muDlg').showModal()}
+ if(!a)return;
+ // sin canciones, este dispositivo funciona como control remoto
+ if(!songs.length)return muPub({a});
+ await muDo(a);muSend();
+};
+au.onplay=au.onpause=muDraw;
+au.onended=()=>muDo('next');
+for(const [btn,inp] of [['muDir','fDir'],['muOne','fOne']]){
+ $(btn).onclick=()=>$(inp).click();
+ $(inp).onchange=e=>{
+  const list=[...e.target.files].filter(f=>f.type.startsWith('audio/')||/\.(mp3|m4a|ogg|wav|flac)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!list.length)return say('No encontré canciones.');
+  songs=list;muLoad(0);muShow();e.target.value='';
+  muStore('readwrite',st=>st.put(list,'songs'));
+ };
+}
+function muStore(mode,use){
+ return new Promise(done=>{try{
+  const o=indexedDB.open('pomisland-musica',1);
+  o.onupgradeneeded=()=>o.result.createObjectStore('s');
+  o.onerror=()=>done();
+  o.onsuccess=()=>{const t=o.result.transaction('s',mode),r=use(t.objectStore('s'));t.oncomplete=()=>done(r.result);t.onabort=()=>{say('No pude guardar la música: habrá que elegirla de nuevo al recargar.');done()}};
+ }catch(e){done()}});
+}
+muStore('readonly',st=>st.get('songs')).then(l=>{if(l?.length&&!songs.length){songs=l;muLoad(0);muShow()}});
+$('muBar').onclick=()=>{muShow();$('cfg').close()};
+</script>
+<script>
+/* Tocar fuera de cualquier ventana la cierra */
+document.querySelectorAll('dialog').forEach(d=>{
+ const outside=e=>{const r=d.getBoundingClientRect();return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
+ let began=false;
+ d.addEventListener('pointerdown',e=>began=outside(e));
+ d.addEventListener('click',e=>{if(began&&outside(e))d.close();began=false});
+});
 </script>
 </body>
 </html>
