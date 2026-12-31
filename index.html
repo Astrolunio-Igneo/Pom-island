@@ -260,8 +260,9 @@ body.full #xCfg{right:100px}
 <label>Nombre de este dispositivo <input id="syName" maxlength="30"></label>
 <button id="syNew">Crear código</button>
 <input id="syCode" placeholder="Escribe el código" maxlength="9" autocapitalize="characters" autocomplete="off">
-<button id="syJoin">Conectar</button><button id="syOff">Desconectar</button><button id="syBack">↩ Restaurar mis islas anteriores</button>
-<p id="syMsg" role="status" style="margin:0">Sin conectar.</p></div></details>
+<button id="syJoin">Conectar</button><button id="syPush">📤 Usar las islas de este dispositivo en todos</button><button id="syOff">Desconectar</button><button id="syBack">↩ Restaurar mis islas anteriores</button>
+<p id="syMsg" role="status" style="margin:0">Sin conectar.</p>
+<p id="syIsle" role="status" style="margin:0">Islas: sin cambios todavía.</p><small>Versión 3</small></div></details>
 <button class="ic" id="exp">Guardar respaldo (JSON)</button>
 <button class="ic" id="imp">Cargar respaldo (JSON)</button>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -854,6 +855,11 @@ $('syName').value=devName();
 $('syName').onchange=e=>{put('pomisland-name',e.target.value.trim().slice(0,30));e.target.value=devName();dirty=true};
 const owner=()=>get(OWN)===code;
 const linked=()=>!!code&&(owner()||!!get(LAST));
+const isleMsg=t=>$('syIsle').textContent=`Islas: ${t} a las ${new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}.`;
+function send(extra){
+ cli.publish(topic()+'/data',JSON.stringify({...data(S),id:ME,t:+get(STAMP),dev:devName(),...extra}),{qos:1,retain:true});
+ isleMsg('enviadas');
+}
 // Anota la hora de cada cambio propio, aun sin conexión
 function track(){
  if(!linked())return;
@@ -863,10 +869,14 @@ function track(){
 }
 function getData(raw){
  let d,next,incoming;
- try{d=JSON.parse(raw);if(d.id===ME)return;const {dev,id,t,...rest}=d;next=clean(JSON.parse(JSON.stringify({...S,...rest})));incoming=snap(next)}catch(e){return}
+ try{d=JSON.parse(raw);if(d.id===ME)return;const {dev,id,t,forzar,...rest}=d;next=clean(JSON.parse(JSON.stringify({...S,...rest})));incoming=snap(next)}catch(e){return}
  track();
  const t=+d.t||0;
- if(linked()){
+ const forced=!!d.forzar&&String(t)!==get('pomisland-forced');
+ if(forced){
+  if(incoming!==snap(S))put(BACK,JSON.stringify(S));
+  put('pomisland-forced',t);
+ }else if(linked()){
   if(t<=+get(STAMP))return;
  }else{
   if(declined)return;
@@ -880,13 +890,19 @@ function getData(raw){
  S=next;put(STAMP,t);put(LAST,incoming);dirty=false;save();render();
  if($('names').open)fillNames();
  if($('cfg').open)fillDel();
+ isleMsg(`recibidas de «${String(d.dev||'otro dispositivo').slice(0,30)}»`);
 }
 setInterval(()=>{
  track();
  if(!dirty||!linked()||!cli||!cli.connected||Date.now()<readyAt)return;
- dirty=false;
- cli.publish(topic()+'/data',JSON.stringify({...data(S),id:ME,t:+get(STAMP),dev:devName()}),{qos:1,retain:true});
+ dirty=false;send();
 },1500);
+$('syPush').onclick=()=>{
+ if(!cli||!cli.connected)return syMsg('Primero conectá los dispositivos.');
+ if(!confirm('Los otros dispositivos van a quedar con las islas, monedas y nombres de este. ¿Continuar?'))return;
+ put(STAMP,Math.max(Date.now(),+get(STAMP)+1));put(LAST,snap(S));put('pomisland-forced',get(STAMP));dirty=false;
+ send({forzar:1});
+};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pending){const r=pending;pending='';getData(r)}});
 const unlink=()=>{put(LAST,'');put(STAMP,0);declined=false;pending='';dirty=false};
 $('syNew').addEventListener('click',()=>{put(OWN,code);unlink()});
