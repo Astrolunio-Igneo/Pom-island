@@ -262,7 +262,7 @@ body.full #xCfg{right:100px}
 <input id="syCode" placeholder="Escribe el código" maxlength="9" autocapitalize="characters" autocomplete="off">
 <button id="syJoin">Conectar</button><button id="syPush">📤 Usar las islas de este dispositivo en todos</button><button id="syOff">Desconectar</button><button id="syBack">↩ Restaurar mis islas anteriores</button>
 <p id="syMsg" role="status" style="margin:0">Sin conectar.</p>
-<p id="syIsle" role="status" style="margin:0">Islas: sin cambios todavía.</p><small>Versión 3</small></div></details>
+<p id="syIsle" role="status" style="margin:0">Islas: sin cambios todavía.</p><small>Versión 4</small></div></details>
 <button class="ic" id="exp">Guardar respaldo (JSON)</button>
 <button class="ic" id="imp">Cargar respaldo (JSON)</button>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -761,16 +761,18 @@ function countdown(){
   say(`En pausa. En ${Math.floor(r/60)}:${String(r%60).padStart(2,'0')} el brote se marchita.`);
  }else if($('msg').textContent.startsWith('En pausa. En'))say('');
 }
-function wilt(done){
+function wilt(done,at=S.paused?S.paused+LIMIT:Date.now()){
+ track();
  plant('seco');log(false,Math.round((done??S.total-left())/60));setMode('focus');wilted=Date.now();
  say('El árbol se marchitó.');save();render();
+ if(linked()){put(STAMP,Math.max(at,+get(STAMP)+1));put(LAST,snap(S));dirty=true}
  if(typeof cli!=='undefined')push(true);
 }
 function checkAway(){
  S.projects.forEach(stats);
  if(overPause())return wilt();
  let seen=0;try{seen=+localStorage.getItem(SEEN)}catch(e){}
- if(S.mode==='focus'&&S.end&&seen&&Date.now()-seen>LIMIT)wilt(S.total-Math.max(0,(S.end-seen)/1000));
+ if(S.mode==='focus'&&S.end&&seen&&Date.now()-seen>LIMIT)wilt(S.total-Math.max(0,(S.end-seen)/1000),seen+LIMIT);
 }
 addEventListener('pagehide',beat);
 addEventListener('pageshow',e=>{if(e.persisted)checkAway()});
@@ -854,7 +856,8 @@ const devName=()=>get('pomisland-name')||guess();
 $('syName').value=devName();
 $('syName').onchange=e=>{put('pomisland-name',e.target.value.trim().slice(0,30));e.target.value=devName();dirty=true};
 const owner=()=>get(OWN)===code;
-const linked=()=>!!code&&(owner()||!!get(LAST));
+// sirve también al abrir la página, antes de reconectar
+const linked=()=>{const c=code||get(SY);return !!c&&(get(OWN)===c||!!get(LAST))};
 const isleMsg=t=>$('syIsle').textContent=`Islas: ${t} a las ${new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}.`;
 function send(extra){
  cli.publish(topic()+'/data',JSON.stringify({...data(S),id:ME,t:+get(STAMP),dev:devName(),...extra}),{qos:1,retain:true});
