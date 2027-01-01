@@ -6,6 +6,9 @@
 <title>Pom-Island</title>
 <meta name="claude:search" content="Temporizador Pomodoro con islas isométricas por proyecto. Cada sesión de enfoque hace crecer un árbol y da monedas para construir una aldea. Estilo cozy con modo oscuro.">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Pixelify+Sans:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d1533">
+<link rel="icon" href="icon-192.png">
 <style>
 :root{--sky:#bfe3ee;--sky2:#fbe6d4;--card:#f6fbf8;--ink:#1f3d45;--soft:#5d7a7e;--acc:#2f7f74;--line:#b7d3cf;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 :root[data-theme=dark]{--sky:#131f38;--sky2:#35365a;--card:#213544;--ink:#e4f0ec;--soft:#99b3b8;--acc:#6fc2ae;--line:#35505f;color-scheme:dark}
@@ -1076,5 +1079,6 @@ document.querySelectorAll('dialog').forEach(d=>{
  d.addEventListener('click',e=>{if(began&&outside(e))d.close();began=false});
 });
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')</script>
 </body>
 </html>
